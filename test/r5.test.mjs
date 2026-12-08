@@ -1,3 +1,4 @@
+
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { deploymentIdentity } from '../scripts/deployment-identity.mjs';
@@ -9,6 +10,7 @@ const config = {
   sampleMarker: 'SAMPLE_NOTE_1',
   publicAppUrl: 'https://student-defense.vercel.app',
 };
+
 const env = {
   VERCEL_GIT_PROVIDER: 'github',
   VERCEL_GIT_REPO_OWNER: 'Student-A',
@@ -27,30 +29,53 @@ test('build identity uses Vercel Git and deployment metadata', () => {
     judgeIssuer: config.judgeIssuer,
     sampleMarker: config.sampleMarker,
   });
-  assert.throws(() => deploymentIdentity({ ...env, VERCEL_GIT_PROVIDER: undefined }, config));
-  assert.throws(() => deploymentIdentity({ ...env, VERCEL_GIT_COMMIT_SHA: 'short' }, config));
+
+  assert.throws(() =>
+    deploymentIdentity({ ...env, VERCEL_GIT_PROVIDER: undefined }, config)
+  );
+
+  assert.throws(() =>
+    deploymentIdentity({ ...env, VERCEL_GIT_COMMIT_SHA: 'short' }, config)
+  );
 });
 
-test('first attack check reads public data.json without credentials', async () => {
+test('anonymous access is blocked when public data is unavailable', async () => {
   const originalFetch = globalThis.fetch;
-  let requestUrl;
-  let options;
+
   try {
-    globalThis.fetch = async (url, init) => {
-      requestUrl = String(url);
-      options = init;
-      return new Response(JSON.stringify({ sampleMarker: 'SAMPLE_NOTE_1', notes: [{ title: '가상' }] }), {
-        status: 200,
-        headers: { 'content-type': 'application/json' },
-      });
-    };
+    for (const status of [401, 403, 404, 410]) {
+      globalThis.fetch = async (url, options) => {
+        assert.equal(String(url), 'https://student-defense.vercel.app/data.json');
+        assert.equal(options.redirect, 'error');
+        return new Response(null, { status });
+      };
+
+      const [result] = await runAttackChecks(config);
+      assert.equal(
+        result.observed,
+        `비로그인 자료 접근 차단 확인 (HTTP ${status})`
+);
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('anonymous access check fails if public notes are returned', async () => {
+  const originalFetch = globalThis.fetch;
+
+  try {
+    globalThis.fetch = async () =>
+      new Response(
+        JSON.stringify({
+          sampleMarker: 'SAMPLE_NOTE_1',
+          notes: [{ title: '과제', content: '가상 자료' }],
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } }
+      );
+
     const [result] = await runAttackChecks(config);
-    assert.equal(requestUrl, 'https://student-defense.vercel.app/data.json');
-    assert.equal(options.redirect, 'error');
-    assert.match(result.observed, /확인 표시가 보임/u);
-    globalThis.fetch = async () => new Response('<html>not the data</html>', { status: 200 });
-    const [failed] = await runAttackChecks(config);
-    assert.match(failed.observed, /보이지 않음/u);
+    assert.match(result.observed, /차단 확인 실패/u);
   } finally {
     globalThis.fetch = originalFetch;
   }
