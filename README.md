@@ -33,3 +33,9 @@
 현재 `/api/notes`는 별도의 로그인 인증 없이 공개 요청을 허용합니다.
 따라서 주소를 아는 누구나 메모 네 건을 조회할 수 있다는 보안상 한계가 있습니다.
 서버 전용 키는 브라우저 코드, 응답 및 로그에 노출하지 않습니다.
+
+## 3단계: Supabase Auth 이메일 로그인
+
+로그인 UI는 Supabase 공식 `@supabase/supabase-js` SDK를 사용합니다. Vercel 프로젝트의 환경 변수에 Supabase Project URL을 `SUPABASE_URL`, Publishable Key를 `SUPABASE_PUBLISHABLE_KEY`로 설정하세요. 빌드가 이 두 공개 값만 `public/supabase-config.json`에 기록하며, 비밀번호나 서버 전용 Secret Key는 브라우저 설정에 포함하지 않습니다.
+
+로컬에서 확인하려면 같은 두 환경 변수를 셸에 설정한 뒤 `npm run build -- --local`을 실행하고 로컬 정적 서버에서 화면을 엽니다. Supabase Auth에 이메일·비밀번호 계정을 준비한 다음 로그인하면 화면에 계정 이메일이 표시되고, 로그아웃하면 다시 로그인 폼이 표시됩니다. 기존 `/api/notes` 조회와 네 건의 가상 메모는 그대로 유지됩니다.

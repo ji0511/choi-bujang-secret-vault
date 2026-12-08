@@ -14,6 +14,17 @@ if (!Number.isInteger(config.step) || config.step < 1) {
 
 await mkdir(resolve(root, 'public'), { recursive: true });
 
+const supabaseConfig = {
+  url: process.env.SUPABASE_URL || '',
+  publishableKey: process.env.SUPABASE_PUBLISHABLE_KEY || '',
+};
+
+await writeFile(
+  resolve(root, 'public', 'supabase-config.json'),
+  `${JSON.stringify(supabaseConfig)}\n`,
+  'utf8'
+);
+
 if (!process.argv.includes('--local')) {
   const identity = deploymentIdentity(process.env, config);
 
