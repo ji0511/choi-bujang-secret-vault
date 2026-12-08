@@ -24,8 +24,9 @@ export default async function handler(req, res) {
       .limit(4);
 
     if (error) {
-      return res.status(500).json({ error: 'Failed to load notes' });
-    }
+  console.error('Supabase notes query failed:', error.code, error.message);
+  return res.status(500).json({ error: 'Failed to load notes' });
+}
 
     return res.status(200).json({ notes: data });
   } catch {
