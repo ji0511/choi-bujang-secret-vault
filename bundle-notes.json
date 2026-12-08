@@ -1,4 +1,4 @@
 {
-  "explanation": "1. Supabase에 실습용 notes 데이터를 저장했습니다.\n2. 프런트엔드의 직접 데이터 접근을 서버 API 방식으로 변경했습니다.\n3. /data.json 직접 접근은 차단하고 /api/notes를 통해 데이터를 조회하도록 구성했습니다.",
+  "explanation": "1. Supabase Auth access token을 서버에서 src/verify-login.mjs로 검증하도록 연결했습니다.\n2. 로그인 사용자별 메모 목록과 메모 추가·단건 조회·수정·삭제 API 및 화면을 구현했습니다.\n3. 생성 시 검증된 사용자 ID를 owner_id로 저장하며, 단건 소유자 검사는 4단계로 남겼습니다.",
   "blockedAt": null
 }

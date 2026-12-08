@@ -34,8 +34,20 @@
 따라서 주소를 아는 누구나 메모 네 건을 조회할 수 있다는 보안상 한계가 있습니다.
 서버 전용 키는 브라우저 코드, 응답 및 로그에 노출하지 않습니다.
 
-## 3단계: Supabase Auth 이메일 로그인
+## 3단계: Supabase Auth 로그인과 사용자 메모 CRUD
 
-로그인 UI는 Supabase 공식 `@supabase/supabase-js` SDK를 사용합니다. Vercel 프로젝트의 환경 변수에 Supabase Project URL을 `SUPABASE_URL`, Publishable Key를 `SUPABASE_PUBLISHABLE_KEY`로 설정하세요. 빌드가 이 두 공개 값만 `public/supabase-config.json`에 기록하며, 비밀번호나 서버 전용 Secret Key는 브라우저 설정에 포함하지 않습니다.
+로그인 UI는 Supabase 공식 `@supabase/supabase-js` SDK의 이메일·비밀번호 인증을 사용합니다. 브라우저는 로그인 세션의 access token만 `Authorization: Bearer` 헤더로 서버에 전달하며, 비밀번호나 JWT를 직접 만들지 않습니다.
 
-로컬에서 확인하려면 같은 두 환경 변수를 셸에 설정한 뒤 `npm run build -- --local`을 실행하고 로컬 정적 서버에서 화면을 엽니다. Supabase Auth에 이메일·비밀번호 계정을 준비한 다음 로그인하면 화면에 계정 이메일이 표시되고, 로그아웃하면 다시 로그인 폼이 표시됩니다. 기존 `/api/notes` 조회와 네 건의 가상 메모는 그대로 유지됩니다.
+`src/verify-login.mjs`가 Supabase Auth 토큰의 서명·발급자·대상·만료를 검증합니다. API는 검증된 `student` identity의 `userId`만 사용하며 브라우저가 보낸 사용자 ID나 역할은 신뢰하지 않습니다. 비로그인 또는 검증 실패 요청은 HTTP 401 JSON 오류로 거부합니다.
+
+- `GET /api/notes`: 로그인 사용자의 메모 목록을 `{ notes: [{ id, title, body }] }`로 반환합니다.
+- `POST /api/notes`: `{ id?, title, body }`를 받아 메모를 생성하고 `{ id }`를 반환합니다. `id`가 없으면 서버가 UUID를 만듭니다.
+- `GET /api/notes/:id`: 한 건을 `{ id, title, body }`로 반환하고 없으면 404를 반환합니다.
+- `PUT /api/notes/:id`: 제목과 본문을 수정합니다.
+- `DELETE /api/notes/:id`: 메모를 삭제하고, 삭제된 메모가 없으면 404를 반환합니다.
+
+생성 시 `owner_id`는 서버가 검증한 사용자 ID로 저장합니다. **3단계에서는 개별 메모의 GET·PUT·DELETE에 소유자 조건을 적용하지 않습니다.** 따라서 다른 로그인 사용자가 타인의 메모를 수정·삭제할 수 있는 단계상 허점이 남아 있으며, 소유자 검사는 4단계에서 추가합니다. 목록은 로그인 사용자 자신의 `owner_id`에 해당하는 메모만 반환합니다.
+
+Vercel 환경 변수에는 `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, 서버 전용 `SUPABASE_SECRET_KEY`를 설정합니다. 공개 설정 파일에는 URL과 Publishable Key만 기록합니다. Secret Key는 브라우저·Git·로그·제출 묶음에 포함하지 않습니다.
+
+로컬 빌드는 `npm run build -- --local`입니다. 배포 후 A 계정으로 로그인해 메모 추가·수정·삭제를 확인하고, 시크릿 창에서 `/api/notes`에 로그인 없이 요청했을 때 HTTP 401 JSON 오류가 반환되는지 확인합니다.
