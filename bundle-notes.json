@@ -1,4 +1,4 @@
-﻿{
+{
   "explanation": "1. Supabase에 실습용 notes 데이터를 저장했습니다.\n2. 프런트엔드의 직접 데이터 접근을 서버 API 방식으로 변경했습니다.\n3. /data.json 직접 접근은 차단하고 /api/notes를 통해 데이터를 조회하도록 구성했습니다.",
   "blockedAt": null
 }
