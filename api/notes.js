@@ -29,7 +29,10 @@ export default async function handler(req, res) {
       .insert({ id: noteId, owner_id: auth.userId, title: title.trim(), content: body.trim() })
       .select('id')
       .single();
-    if (error) return res.status(500).json({ error: 'Failed to create note' });
+   if (error) {
+  console.error('NOTE_CREATE_ERROR:', error);
+  return res.status(500).json({ error: 'Failed to create note' });
+}
     return res.status(201).json({ id: data.id });
   }
 
