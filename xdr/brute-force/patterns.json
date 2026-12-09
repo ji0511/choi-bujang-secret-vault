@@ -1,0 +1,19 @@
+{
+  "patterns": [
+    {
+      "name": "무차별 대입 공격",
+      "condition": "짧은 시간에 같은 IP에서 로그인 실패가 15건 이상 발생",
+      "evidence": "MITRE ATT&CK T1110"
+    },
+    {
+      "name": "다중 계정 대입 공격",
+      "condition": "같은 IP에서 8개 이상의 계정에 로그인 시도",
+      "evidence": "여러 계정에 같은 비밀번호를 연속 입력한 경보"
+    },
+    {
+      "name": "반복 로그인 실패",
+      "condition": "같은 IP에서 로그인 실패가 3건 이상 발생",
+      "evidence": "MITRE ATT&CK T1110"
+    }
+  ]
+}
