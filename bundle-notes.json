@@ -1,4 +1,4 @@
 {
-  "explanation": "1. Supabase Auth access token을 서버에서 src/verify-login.mjs로 검증하도록 연결했습니다.\n2. 로그인 사용자별 메모 목록과 메모 추가·단건 조회·수정·삭제 API 및 화면을 구현했습니다.\n3. 생성 시 검증된 사용자 ID를 owner_id로 저장하며, 단건 소유자 검사는 4단계로 남겼습니다.",
+  "explanation": "1. 메모 조회·수정·삭제 API에 로그인 사용자와 메모 소유자 일치 검사를 추가했습니다.\n2. Supabase RLS 정책으로 사용자별 메모 조회·생성·수정·삭제 권한을 제한했습니다.\n3. A와 B 계정으로 메모 목록 분리 및 다른 사용자의 메모 조회 차단을 확인했습니다.",
   "blockedAt": null
 }
