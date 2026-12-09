@@ -18,3 +18,11 @@
 {"alertId":"bf-08","action":"block","reason":"다수 계정 또는 대량 로그인 실패","timestamp":"2026-12-09T03:21:54.654Z"}
 {"alertId":"bf-09","action":"block","reason":"다수 계정 또는 대량 로그인 실패","timestamp":"2026-12-09T03:21:54.654Z"}
 {"alertId":"bf-10","action":"block","reason":"다수 계정 또는 대량 로그인 실패","timestamp":"2026-12-09T03:21:54.654Z"}
+{"alertId":"wi-01","action":"block","reason":"반복된 웹 주입 시도","timestamp":"2026-12-09T06:28:12.274Z"}
+{"alertId":"wi-02","action":"block","reason":"반복된 웹 주입 시도","timestamp":"2026-12-09T06:28:12.304Z"}
+{"alertId":"wi-03","action":"block","reason":"반복된 웹 주입 시도","timestamp":"2026-12-09T06:28:12.304Z"}
+{"alertId":"wi-04","action":"block","reason":"반복된 웹 주입 시도","timestamp":"2026-12-09T06:28:12.304Z"}
+{"alertId":"wi-05","action":"block","reason":"반복된 웹 주입 시도","timestamp":"2026-12-09T06:28:12.304Z"}
+{"alertId":"wi-06","action":"block","reason":"반복된 웹 주입 시도","timestamp":"2026-12-09T06:28:12.304Z"}
+{"alertId":"wi-07","action":"block","reason":"반복된 웹 주입 시도","timestamp":"2026-12-09T06:28:12.304Z"}
+{"alertId":"wi-08","action":"block","reason":"반복된 웹 주입 시도","timestamp":"2026-12-09T06:28:12.304Z"}

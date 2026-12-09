@@ -1,0 +1,19 @@
+{
+  "patterns": [
+    {
+      "name": "SQL 주입 시도",
+      "condition": "같은 주소에서 SQL 구문 형태의 요청이 반복됨",
+      "evidence": "MITRE ATT&CK T1190"
+    },
+    {
+      "name": "스크립트 주입 시도",
+      "condition": "같은 주소에서 스크립트 삽입 표기가 반복됨",
+      "evidence": "MITRE ATT&CK T1190"
+    },
+    {
+      "name": "경로 조작 시도",
+      "condition": "경로를 상위 단계로 거슬러 올라가는 표기가 반복됨",
+      "evidence": "MITRE ATT&CK T1190"
+    }
+  ]
+}
