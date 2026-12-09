@@ -12,6 +12,7 @@ export default async function handler(req, res) {
       .from('notes')
       .select('id, title, content')
       .eq('id', id)
+      .eq('owner_id', auth.userId)
       .maybeSingle();
     if (error) return res.status(500).json({ error: 'Failed to load note' });
     if (!data) return res.status(404).json({ error: 'Note not found' });
@@ -28,6 +29,7 @@ export default async function handler(req, res) {
       .from('notes')
       .update({ title: title.trim(), content: body.trim() })
       .eq('id', id)
+      .eq('owner_id', auth.userId)
       .select('id, title, content')
       .maybeSingle();
     if (error) return res.status(500).json({ error: 'Failed to update note' });
@@ -40,8 +42,9 @@ export default async function handler(req, res) {
     const { data, error } = await auth.supabase
       .from('notes')
       .delete()
-      .eq('id', id)
-      .select('id')
+     .eq('id', id)
+     .eq('owner_id', auth.userId)
+     .select('id')
       .maybeSingle();
     if (error) return res.status(500).json({ error: 'Failed to delete note' });
     if (!data) return res.status(404).json({ error: 'Note not found' });
