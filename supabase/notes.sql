@@ -30,3 +30,21 @@ where not exists (
   where n.title = v.title
     and n.content = v.content
 );
+
+-- 8단계: 학생 메모와 강사 공지 구분
+alter table public.notes
+add column if not exists resource_type text
+not null default 'student_note';
+
+-- 기존 메모는 학생 메모로 유지
+update public.notes
+set resource_type = 'student_note'
+where resource_type is null;
+
+-- 허용되는 자료 유형 제한
+alter table public.notes
+drop constraint if exists notes_resource_type_check;
+
+alter table public.notes
+add constraint notes_resource_type_check
+check (resource_type in ('student_note', 'teacher_notice'));
