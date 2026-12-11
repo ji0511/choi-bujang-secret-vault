@@ -1,6 +1,13 @@
 {
-  "schema": "aleph.policy-backup.v1",
-  "createdAt": "2026-12-11T00:00:00.000Z",
+  "schema": "aleph.policy-backup.v2",
+  "backupVersion": 2,
+  "createdAt": "2026-12-11T07:09:21.953Z",
+  "sourceCommit": "ae155fc8dc7a692b1c85327ca497a7c7f9d00aa5",
+  "allowedPolicyFiles": [
+    "src/decider.mjs",
+    "aleph.config.json",
+    "supabase/notes.sql"
+  ],
   "files": {
     "src/decider.mjs": {
       "content": "\nexport const RULE_IDS = Object.freeze([\n  'device_registered',\n  'step_up_required',\n  'student_note_owner',\n  'teacher_notice_read_only',\n]);\n\nexport async function decide(request) {\n  const response = (decision, reasonCode, ruleIds) => ({\n    schema: 'aleph.decision.v1',\n    requestId: request.requestId,\n    decision,\n    reasonCode,\n    ruleIds,\n  });\n\n  // 6단계: 등록 기기 확인\n  if (request.deviceRegistered !== true) {\n    return response('deny', 'device_not_registered', [\n      'device_registered',\n    ]);\n  }\n\n  // 7단계: 복합 이상 접속 추가 확인\n  const events = Array.isArray(request.recentEvents)\n    ? request.recentEvents\n    : [];\n\n  const suspicious = events.some(event =>\n    event.kind === 'risk_signal' &&\n    Number(event.ageSeconds) <= 300 &&\n    Number(event.count) >= 10\n  );\n\n  if (suspicious) {\n    const verified =\n      request.stepUp?.verified === true &&\n      Number(request.stepUp?.authAgeSeconds) >= 0 &&\n      Number(request.stepUp?.authAgeSeconds) <= 900;\n\n    if (!verified) {\n      return response('step_up', 'step_up_required', [\n        'step_up_required',\n      ]);\n    }\n  }\n\n  // 8단계: 서비스와 정확한 경로 확인\n  const route = request.route;\n  const method = request.method;\n  const service = request.service;\n\n  // 학생 메모: 단일 자원 경로만 허용\n  if (\n    service === 'notes' &&\n    route === 'GET /notes/:id' &&\n    method === 'GET'\n  ) {\n    return response('allow', 'device_registered', [\n      'student_note_owner',\n    ]);\n  }\n\n  if (\n    service === 'notes' &&\n    ['PUT', 'DELETE'].includes(method) &&\n    (route === 'PUT /notes/:id' ||\n      route === 'DELETE /notes/:id')\n  ) {\n    return response('allow', 'device_registered', [\n      'student_note_owner',\n    ]);\n  }\n\n  // 강사 공지: 읽기만 허용\n  if (\n    service === 'notices' &&\n    method === 'GET' &&\n    ['GET /notices', 'GET /notices/:id'].includes(route)\n  ) {\n    return response('allow', 'device_registered', [\n      'teacher_notice_read_only',\n    ]);\n  }\n\n  // 공지 쓰기 및 그 밖의 알 수 없는 경로 거부\n return {\n  schema: 'aleph.decision.v1',\n  requestId: request.requestId,\n  decision: 'deny',\n  reasonCode: 'device_not_registered',\n  ruleIds: ['student_note_owner'],\n};\n}\n",
