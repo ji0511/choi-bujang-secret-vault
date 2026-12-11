@@ -51,3 +51,15 @@
 Vercel 환경 변수에는 `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, 서버 전용 `SUPABASE_SECRET_KEY`를 설정합니다. 공개 설정 파일에는 URL과 Publishable Key만 기록합니다. Secret Key는 브라우저·Git·로그·제출 묶음에 포함하지 않습니다.
 
 로컬 빌드는 `npm run build -- --local`입니다. 배포 후 A 계정으로 로그인해 메모 추가·수정·삭제를 확인하고, 시크릿 창에서 `/api/notes`에 로그인 없이 요청했을 때 HTTP 401 JSON 오류가 반환되는지 확인합니다.
+
+## 9단계: 비정상 조회 폭주 탐지
+
+`src/detect.mjs`의 `detect(events)`는 같은 사용자 식별자의 GET 요청을 10분 단위로 집계합니다.
+
+- 120건 이하: observe
+- 121건 이상: propose_revocation
+- 사용자별로 요청을 분리하여 집계
+- 10분을 초과한 요청은 같은 구간으로 합산하지 않음
+
+로컬 가상 사건 검증은 `npm run detect:test`로 실행합니다.
+이 테스트는 가상 사건 연습이며 실제 운영 접속 회수나 심판 판정을 증명하지 않습니다.
