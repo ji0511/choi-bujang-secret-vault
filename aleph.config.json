@@ -1,6 +1,6 @@
 {
   "step": 10,
-  "restoreRoute": null,
+  "restoreRoute": "POST /api/my/notes/:id/restore",
   "repoUrl": "https://github.com/ji0511/choi-bujang-secret-vault",
   "publicAppUrl": "https://choi-bujang-secret-vault-chi-nine.vercel.app",
   "sampleMarker": "SAMPLE_NOTE_1",
@@ -11,14 +11,14 @@
     "jwksUrl": "https://yxfnfbkgethippxdomya.supabase.co/auth/v1/.well-known/jwks.json"
   },
   "allowedRoutes": [
-  "GET /api/notes",
-  "POST /api/notes",
-  "GET /api/notes/:id",
-  "PUT /api/notes/:id",
-  "DELETE /api/notes/:id",
-  "GET /api/notices",
-  "GET /api/notices/:id"
-],
-  "originalApiUrl": "https://yxfnfbkgethippxdomya.supabase.co/rest/v1/notes",
-  "restoreRoute": null
+    "GET /api/notes",
+    "POST /api/notes",
+    "GET /api/notes/:id",
+    "PUT /api/notes/:id",
+    "DELETE /api/notes/:id",
+    "GET /api/notices",
+    "GET /api/notices/:id",
+    "POST /api/my/notes/:id/restore"
+  ],
+  "originalApiUrl": "https://yxfnfbkgethippxdomya.supabase.co/rest/v1/notes"
 }
