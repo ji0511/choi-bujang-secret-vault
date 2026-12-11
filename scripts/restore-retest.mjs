@@ -36,6 +36,11 @@ const noAuth = await fetch(`${baseUrl}/api/my/notes/${targetId}/restore`, { meth
 assert.equal(noAuth.status, 401, '비로그인 복구 요청은 401이어야 합니다.');
 console.log('통과 · 비로그인 복구 요청 거부');
 
+// B 계정으로도 지정되지 않은 다른 메모 ID는 복구할 수 없어야 합니다.
+const forbiddenTarget = await request('/api/my/notes/00000000-0000-4000-8000-000000000001/restore', { method: 'POST' });
+assert.equal(forbiddenTarget.status, 404, '지정되지 않은 메모 ID 복구 요청은 404여야 합니다.');
+console.log('통과 · 지정되지 않은 메모 ID 복구 요청 거부');
+
 // 서비스 권한으로 개인 백업 원본을 직접 읽고 무결성을 검증합니다.
 const backupRows = await rows('note_backups', 'original_note_id,owner_id,title,content,content_sha256,backed_up_at', { original_note_id: targetId });
 assert.equal(backupRows.length, 1, '지정된 백업 사본은 정확히 한 건이어야 합니다.');
