@@ -1,4 +1,4 @@
-import { isUuid, requireStudent } from '../../../../_lib/auth.js';
+import { isUuid, requireStudent } from '../../../_lib/auth.js';
 
 const TARGET_NOTE_ID = 'a67ba445-6f83-4a18-8211-94db28b34aba';
 const TARGET_OWNER_ID = '2f71322b-c66c-4c4a-882f-190eb4f66539';
