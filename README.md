@@ -136,3 +136,18 @@ npm.cmd run restore:retest
 - DB 감사 기록 신규 추가 및 기존 기록 보존 직접 검증: 통과
 
 이번 수정에서 추가한 '지정되지 않은 메모 ID 복구 요청 거부' 검사는 아직 재실행 전입니다. 수정본 배포 후 `npm.cmd run restore:retest`를 다시 실행하고, 새 출력 결과를 이 기록과 구분해 남깁니다. 위 테스트 결과와 심판의 단계 통과 판정은 별개입니다. 최종 단계 통과 여부는 제출 후 심판 화면에서 확인합니다.
+
+## 10단계 정책 백업·복구 재시험
+
+정책 백업 대상은 `src/decider.mjs`, `aleph.config.json`, `supabase/notes.sql`입니다. `npm run backup:test`로 백업 사본을 생성하고 SHA-256을 검증합니다. `backups/policy-backup.json`은 10단계 제출에 필요한 백업 증거이므로 Git에 포함합니다.
+
+`npm run policy:restore:test`는 백업 사본의 해시를 확인한 뒤 운영 원본이 아닌 격리된 임시 사본 3개에 시험용 변조를 가하고, 검증된 백업 내용으로 복구합니다. 복구 후 각 파일의 SHA-256과 내용이 백업 원본과 일치하는지 확인하고, 복구된 `allowedRoutes` 및 판정기의 정상 요청 허용·비허용 요청 거부를 재시험합니다. 임시 시험 폴더는 종료 시 삭제되며 운영 파일과 Supabase 데이터는 변경하지 않습니다.
+
+실행 순서:
+
+```powershell
+npm.cmd run backup:test
+npm.cmd run policy:restore:test
+```
+
+두 명령의 실제 출력과 심판 판정은 별개입니다. 실행하지 않은 결과를 README에 통과로 기록하지 않습니다.

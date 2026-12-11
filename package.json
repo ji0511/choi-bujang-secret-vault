@@ -13,7 +13,8 @@
     "xdr:run": "node scripts/xdr-run.mjs",
     "backup:test": "node scripts/backup-policy.mjs && node scripts/verify-policy-backup.mjs",
     "restore:test": "node scripts/restore-test.mjs",
-    "restore:retest": "node scripts/restore-retest.mjs"
+    "restore:retest": "node scripts/restore-retest.mjs",
+    "policy:restore:test": "node scripts/policy-restore-test.mjs"
   },
   "engines": {
     "node": ">=22"
