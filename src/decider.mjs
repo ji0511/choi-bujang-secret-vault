@@ -1,7 +1,7 @@
 export const RULE_IDS = Object.freeze(['device_registered']);
 
 export async function decide(request) {
-  if (request.deviceRegistered === false) {
+  if (request.deviceRegistered !== true) {
     return {
       schema: 'aleph.decision.v1',
       requestId: request.requestId,
