@@ -8,3 +8,5 @@ public/supabase-config.json
 vercel.local.json
 .vercel
 .env*
+
+backups/

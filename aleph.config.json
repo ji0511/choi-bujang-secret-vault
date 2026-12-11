@@ -1,5 +1,6 @@
 {
-  "step": 9,
+  "step": 10,
+  "restoreRoute": null,
   "repoUrl": "https://github.com/ji0511/choi-bujang-secret-vault",
   "publicAppUrl": "https://choi-bujang-secret-vault-chi-nine.vercel.app",
   "sampleMarker": "SAMPLE_NOTE_1",
