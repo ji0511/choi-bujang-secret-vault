@@ -1,4 +1,4 @@
-﻿{
+{
   "step": 11,
   "restoreRoute": "POST /api/my/notes/:id/restore",
   "repoUrl": "https://github.com/ji0511/choi-bujang-secret-vault",
