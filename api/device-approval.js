@@ -1,3 +1,4 @@
+
 import {
   generateRegistrationOptions,
   verifyRegistrationResponse,
@@ -244,7 +245,13 @@ async function verifyDeviceRegistration(
       expectedRPID: rpID,
       requireUserVerification: true,
     });
-  } catch {
+  } catch (error) {
+    console.error('[DEVICE REGISTRATION VERIFICATION]', {
+      message: error instanceof Error
+        ? error.message
+        : String(error),
+    });
+
     return res.status(400).json({
       error: 'Device registration verification failed',
     });
@@ -270,6 +277,10 @@ async function verifyDeviceRegistration(
     );
 
   if (lookupError) {
+    console.error('[DEVICE REGISTRATION LOOKUP]', {
+      message: lookupError.message,
+    });
+
     return res.status(500).json({
       error: 'Failed to check existing device',
     });
@@ -297,6 +308,11 @@ async function verifyDeviceRegistration(
     });
 
   if (insertError) {
+    console.error('[DEVICE REGISTRATION INSERT]', {
+      message: insertError.message,
+      code: insertError.code,
+    });
+
     return res.status(500).json({
       error: 'Failed to submit device approval request',
     });
@@ -357,6 +373,10 @@ async function verifyDeviceAuthentication(
       .maybeSingle();
 
   if (lookupError) {
+    console.error('[DEVICE AUTHENTICATION LOOKUP]', {
+      message: lookupError.message,
+    });
+
     return res.status(500).json({
       error: 'Failed to find registered device',
     });
@@ -396,7 +416,13 @@ async function verifyDeviceAuthentication(
 
       requireUserVerification: true,
     });
-  } catch {
+  } catch (error) {
+    console.error('[DEVICE AUTHENTICATION VERIFICATION]', {
+      message: error instanceof Error
+        ? error.message
+        : String(error),
+    });
+
     return res.status(403).json({
       error: 'Device private-key verification failed',
     });
@@ -418,6 +444,10 @@ async function verifyDeviceAuthentication(
     .eq('id', device.id);
 
   if (updateError) {
+    console.error('[DEVICE AUTHENTICATION UPDATE]', {
+      message: updateError.message,
+    });
+
     return res.status(500).json({
       error: 'Failed to update device counter',
     });
@@ -452,6 +482,10 @@ async function getDeviceStatus(req, res, auth) {
   );
 
   if (error) {
+    console.error('[DEVICE STATUS LOOKUP]', {
+      message: error.message,
+    });
+
     return res.status(500).json({
       error: 'Failed to retrieve device status',
     });
@@ -523,7 +557,24 @@ export default async function handler(req, res) {
     return res.status(400).json({
       error: 'Invalid action',
     });
-  } catch {
+  } catch (error) {
+    // 비밀번호, 쿠키, 인증 토큰, 개인키는 로그에 기록하지 않는다.
+    console.error('[DEVICE APPROVAL ERROR]', {
+      method: req.method,
+      action: req.method === 'GET'
+        ? req.query?.action
+        : req.body?.action,
+      name: error instanceof Error
+        ? error.name
+        : 'UnknownError',
+      message: error instanceof Error
+        ? error.message
+        : String(error),
+      stack: error instanceof Error
+        ? error.stack
+        : undefined,
+    });
+
     return res.status(500).json({
       error: 'Device approval service error',
     });
