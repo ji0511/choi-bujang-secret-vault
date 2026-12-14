@@ -2,82 +2,90 @@
 import { requireStudent } from './_lib/auth.js';
 
 function isUuid(value) {
-  return typeof value === 'string'
-    && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+  return typeof value === 'string' &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
   if (!['GET', 'POST'].includes(req.method)) {
-    res.setHeader('Allow', 'GET, POST');
-    return res.status(405).json({ error: 'Method not allowed' });
+    return res.status(405).json({ error: '허용되지 않은 요청입니다.' });
   }
 
-  const auth = await requireStudent(req, res);
-  if (!auth) return;
+  try {
+    // 로그인한 계정 확인
+    const auth = await requireStudent(req, res);
+    if (!auth) return;
 
-  const adminUserId = process.env.ADMIN_USER_ID;
+    // 관리자 UID는 서버 환경변수에서만 읽는다.
+    const adminUserId = process.env.ADMIN_USER_ID;
 
-  if (!adminUserId || !isUuid(adminUserId)) {
-    return res.status(503).json({
-      error: 'Admin account is not configured',
-    });
-  }
-
-  if (auth.userId !== adminUserId) {
-    return res.status(403).json({
-      error: 'Administrator permission required',
-    });
-  }
-
-  if (req.method === 'GET') {
-    const { data, error } = await auth.supabase
-      .from('device_approvals')
-      .select('id, owner_id, device_id, status')
-      .eq('status', 'pending');
-
-    if (error) {
-      console.error('[ADMIN DEVICE LIST]', error.message);
-      return res.status(500).json({
-        error: 'Failed to retrieve pending devices',
+    if (!adminUserId || !isUuid(adminUserId)) {
+      return res.status(503).json({
+        error: '관리자 계정 설정이 올바르지 않습니다.',
       });
     }
 
-    return res.status(200).json({ devices: data });
-  }
+    if (auth.userId !== adminUserId) {
+      return res.status(403).json({
+        error: '관리자 권한이 없습니다.',
+      });
+    }
 
-  const { deviceApprovalId } = req.body ?? {};
+    // 프론트엔드에서 관리자 여부를 확인하는 요청
+    if (req.method === 'GET' && req.query?.action === 'check') {
+      return res.status(200).json({ isAdmin: true });
+    }
 
-  if (!isUuid(deviceApprovalId)) {
-    return res.status(400).json({
-      error: 'Invalid device approval ID',
+    // 승인 대기 기기 목록 조회
+    if (req.method === 'GET') {
+      const { data, error } = await auth.supabase
+        .from('device_approvals')
+        .select('id, owner_id, device_id, status')
+        .eq('status', 'pending');
+
+      if (error) throw error;
+
+      return res.status(200).json({
+        devices: data || [],
+      });
+    }
+
+    // 기기 승인
+    const { deviceApprovalId } = req.body || {};
+
+    if (!isUuid(deviceApprovalId)) {
+      return res.status(400).json({
+        error: '올바른 기기 승인 ID가 아닙니다.',
+      });
+    }
+
+    const { data, error } = await auth.supabase
+      .from('device_approvals')
+      .update({ status: 'approved' })
+      .eq('id', deviceApprovalId)
+      .eq('status', 'pending')
+      .select('id, owner_id, device_id, status')
+      .maybeSingle();
+
+    if (error) throw error;
+
+    if (!data) {
+      return res.status(404).json({
+        error: '승인 대기 중인 기기를 찾을 수 없습니다.',
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      device: data,
     });
-  }
+  } catch (error) {
+    console.error('Admin device approval error:', error);
 
-  const { data, error } = await auth.supabase
-    .from('device_approvals')
-    .update({ status: 'approved' })
-    .eq('id', deviceApprovalId)
-    .eq('status', 'pending')
-    .select('id, owner_id, device_id, status')
-    .maybeSingle();
-
-  if (error) {
-    console.error('[ADMIN DEVICE APPROVE]', error.message);
     return res.status(500).json({
-      error: 'Failed to approve device',
+      error: '기기 승인 처리 중 서버 오류가 발생했습니다.',
     });
   }
-
-  if (!data) {
-    return res.status(404).json({
-      error: 'Pending device not found',
-    });
-  }
-
-  return res.status(200).json({
-    success: true,
-    device: data,
-  });
 }
