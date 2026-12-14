@@ -1,8 +1,8 @@
-{
+﻿{
   "step": 11,
   "restoreRoute": "POST /api/my/notes/:id/restore",
   "repoUrl": "https://github.com/ji0511/choi-bujang-secret-vault",
-  "publicAppUrl": "https://choi-bujang-secret-vault-chi-nine.vercel.app",
+  "publicAppUrl": "https://choi-bujang-secret-vault-ji0511.vercel.app",
   "sampleMarker": "SAMPLE_NOTE_1",
   "judgeIssuer": "https://aleph-judge-production.up.railway.app/defense/judge",
   "identityProvider": {

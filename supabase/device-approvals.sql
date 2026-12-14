@@ -20,7 +20,7 @@ ON public.device_approvals(owner_id, credential_id)
 WHERE credential_id IS NOT NULL;
 
 -- WebAuthn 일회용 챌린지
-CREATE TABLE IF NOT EXISTS public.device_challenges (
+CREATE TABLE IF NOT EXISTS public.webauthn_challenges (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
 
     owner_id UUID NOT NULL
@@ -37,10 +37,10 @@ CREATE TABLE IF NOT EXISTS public.device_challenges (
 );
 
 CREATE INDEX IF NOT EXISTS
-device_challenges_owner_purpose_idx
-ON public.device_challenges(owner_id, purpose, created_at DESC);
+webauthn_challenges_owner_purpose_idx
+ON public.webauthn_challenges(owner_id, purpose, created_at DESC);
 
-ALTER TABLE public.device_challenges ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.webauthn_challenges ENABLE ROW LEVEL SECURITY;
 
 REVOKE ALL ON public.device_approvals
 FROM PUBLIC, anon, authenticated;
@@ -49,15 +49,15 @@ GRANT SELECT, INSERT, UPDATE
 ON public.device_approvals
 TO service_role;
 
-REVOKE ALL ON public.device_challenges
+REVOKE ALL ON public.webauthn_challenges
 FROM PUBLIC, anon, authenticated;
 
 GRANT SELECT, INSERT, DELETE
-ON public.device_challenges
+ON public.webauthn_challenges
 TO service_role;
 
 -- 인증 챌린지를 한 번만 사용할 수 있도록 원자적으로 소비한다.
-CREATE OR REPLACE FUNCTION public.consume_device_challenge(
+CREATE OR REPLACE FUNCTION public.consume_webauthn_challenge(
     p_owner_id UUID,
     p_purpose TEXT
 )
@@ -72,7 +72,7 @@ DECLARE
 BEGIN
     SELECT id, challenge
     INTO v_id, v_challenge
-    FROM public.device_challenges
+    FROM public.webauthn_challenges
     WHERE owner_id = p_owner_id
       AND purpose = p_purpose
       AND expires_at > now()
@@ -84,7 +84,7 @@ BEGIN
         RETURN NULL;
     END IF;
 
-    DELETE FROM public.device_challenges
+    DELETE FROM public.webauthn_challenges
     WHERE id = v_id;
 
     RETURN v_challenge;
@@ -92,9 +92,9 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION
-public.consume_device_challenge(UUID, TEXT)
+public.consume_webauthn_challenge(UUID, TEXT)
 FROM PUBLIC, anon, authenticated;
 
 GRANT EXECUTE ON FUNCTION
-public.consume_device_challenge(UUID, TEXT)
+public.consume_webauthn_challenge(UUID, TEXT)
 TO service_role;
