@@ -285,37 +285,67 @@ async function verifyDeviceRegistration(
     });
   }
 
+
+  const registrationData = {
+    credential_id: credential.id,
+    credential_public_key: credentialPublicKey,
+    sign_count: credential.counter,
+    transports: credential.transports || [],
+    status: 'pending',
+  };
+
   if (existing) {
-    return res.status(409).json({
-      error: 'This device ID already exists',
-    });
+    // ?¥Î? ?ïÏÉÅ ?±Î°ù??Í∏∞Í∏∞??Ï§ëÎ≥µ ?±Î°ù?òÏ? ?äÎäî??
+    if (
+      existing.credential_id &&
+      existing.credential_public_key
+    ) {
+      return res.status(409).json({
+        error: 'This device ID already exists',
+      });
+    }
+
+    // ?∏Ï¶ù ?ïÎ≥¥Í∞Ä ?ÑÎùΩ??Í∏∞Ï°¥ Í∏∞Í∏∞???¨Îì±Î°????¨Ïäπ?∏Ìïú??
+    const { data: updated, error: updateError } =
+      await auth.supabase
+        .from('device_approvals')
+        .update(registrationData)
+        .eq('id', existing.id)
+        .eq('owner_id', auth.userId)
+        .eq('device_id', deviceId)
+        .select('id')
+        .maybeSingle();
+
+    if (updateError || !updated) {
+      console.error('[DEVICE REGISTRATION REPAIR]', {
+        message: updateError?.message,
+      });
+
+      return res.status(500).json({
+        error: 'Failed to restore device registration',
+      });
+    }
+  } else {
+    const { error: insertError } = await auth.supabase
+      .from('device_approvals')
+      .insert({
+        owner_id: auth.userId,
+        device_id: deviceId,
+        ...registrationData,
+      });
+
+    if (insertError) {
+      console.error('[DEVICE REGISTRATION INSERT]', {
+        message: insertError.message,
+        code: insertError.code,
+      });
+
+      return res.status(500).json({
+        error: 'Failed to submit device approval request',
+      });
+    }
   }
 
-  const { error: insertError } = await auth.supabase
-    .from('device_approvals')
-    .insert({
-      owner_id: auth.userId,
-      device_id: deviceId,
-
-      credential_id: credential.id,
-      credential_public_key: credentialPublicKey,
-
-      sign_count: credential.counter,
-      transports: credential.transports || [],
-
-      status: 'pending',
-    });
-
-  if (insertError) {
-    console.error('[DEVICE REGISTRATION INSERT]', {
-      message: insertError.message,
-      code: insertError.code,
-    });
-
-    return res.status(500).json({
-      error: 'Failed to submit device approval request',
-    });
-  }
 
   const deviceProof = await createDeviceProof(
     auth.userId,

@@ -14,11 +14,9 @@ export default async function handler(req, res) {
   }
 
   try {
-    // 로그인한 계정 확인
     const auth = await requireStudent(req, res);
     if (!auth) return;
 
-    // 관리자 UID는 서버 환경변수에서만 읽는다.
     const adminUserId = process.env.ADMIN_USER_ID;
 
     if (!adminUserId || !isUuid(adminUserId)) {
@@ -33,16 +31,21 @@ export default async function handler(req, res) {
       });
     }
 
-    // 프론트엔드에서 관리자 여부를 확인하는 요청
     if (req.method === 'GET' && req.query?.action === 'check') {
       return res.status(200).json({ isAdmin: true });
     }
 
-    // 승인 대기 기기 목록 조회
     if (req.method === 'GET') {
       const { data, error } = await auth.supabase
         .from('device_approvals')
-        .select('id, owner_id, device_id, status')
+        .select(`
+          id,
+          owner_id,
+          device_id,
+          status,
+          credential_id,
+          credential_public_key
+        `)
         .eq('status', 'pending');
 
       if (error) throw error;
@@ -52,7 +55,6 @@ export default async function handler(req, res) {
       });
     }
 
-    // 기기 승인
     const { deviceApprovalId } = req.body || {};
 
     if (!isUuid(deviceApprovalId)) {
@@ -66,14 +68,17 @@ export default async function handler(req, res) {
       .update({ status: 'approved' })
       .eq('id', deviceApprovalId)
       .eq('status', 'pending')
+      .not('credential_id', 'is', null)
+      .not('credential_public_key', 'is', null)
       .select('id, owner_id, device_id, status')
       .maybeSingle();
 
     if (error) throw error;
 
     if (!data) {
-      return res.status(404).json({
-        error: '승인 대기 중인 기기를 찾을 수 없습니다.',
+      return res.status(409).json({
+        error: '인증 정보가 없거나 승인 대기 중인 기기가 아닙니다.',
+        code: 'device_registration_incomplete',
       });
     }
 
