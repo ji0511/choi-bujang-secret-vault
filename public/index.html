@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BYTE BACK | 보호된 자료실</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#101a28">
+  <meta name="mobile-web-app-capable" content="yes">
   <style>
     :root { color-scheme: dark; font-family: system-ui, sans-serif; }
     body { margin: 0; min-height: 100vh; background: #101a28; color: #ecf4ff; }
@@ -49,6 +52,17 @@
       <button id="logout-button" type="button" class="secondary" hidden>로그아웃</button>
       <p id="auth-message" role="alert" aria-live="assertive"></p>
     </section>
+    <section id="device-approval" class="panel" aria-labelledby="device-heading" hidden>
+      <h2 id="device-heading">기기 승인 상태</h2>
+      <p id="device-status" role="status" aria-live="polite">
+        기기 승인 상태를 확인하고 있습니다.
+      </p>
+      <p>요청은 자동 승인되지 않습니다. 승인된 기기에서만 자료실을 열 수 있습니다.</p>
+      <button id="request-device-approval" type="button" hidden>기기 승인 요청</button>
+      <button id="refresh-device-approval" type="button" class="secondary" hidden>
+        승인 상태 다시 확인
+      </button>
+    </section>
     <section id="workspace" hidden>
       <section class="panel" aria-labelledby="editor-heading">
         <h2 id="editor-heading">메모 추가</h2>
@@ -74,6 +88,10 @@
     const accountInfo = document.querySelector('#account-info');
     const accountEmail = document.querySelector('#account-email');
     const authMessage = document.querySelector('#auth-message');
+    const deviceApproval = document.querySelector('#device-approval');
+    const deviceStatus = document.querySelector('#device-status');
+    const requestDeviceApproval = document.querySelector('#request-device-approval');
+    const refreshDeviceApproval = document.querySelector('#refresh-device-approval');
     const workspace = document.querySelector('#workspace');
     const notesList = document.querySelector('#notes');
     const noteForm = document.querySelector('#note-form');
@@ -86,23 +104,79 @@
     let currentSession = null;
     let editingId = null;
     let rendering = false;
+    let approvalPollTimer = null;
+
+    function getDeviceId() {
+      const storageKey = 'byte-back-device-id';
+      const savedId = localStorage.getItem(storageKey);
+      if (/^[0-9a-f]{16}$/u.test(savedId || '')) return savedId;
+      const bytes = crypto.getRandomValues(new Uint8Array(8));
+      const deviceId = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+      localStorage.setItem(storageKey, deviceId);
+      return deviceId;
+    }
 
     function showNoteMessage(text) { notesMessage.textContent = text || ''; }
 
     async function apiRequest(path, options = {}) {
       if (!currentSession?.access_token) throw new Error('로그인이 필요합니다.');
+      const deviceId = getDeviceId();
       const response = await fetch(path, {
         ...options,
         cache: 'no-store',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${currentSession.access_token}`,
+          'X-Device-ID': deviceId,
           ...(options.headers || {}),
         },
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || `요청 실패 (HTTP ${response.status})`);
       return payload;
+    }
+
+    async function refreshApprovalStatus() {
+      if (!currentSession) return;
+      const accessToken = currentSession.access_token;
+      clearTimeout(approvalPollTimer);
+      try {
+        const result = await apiRequest('/api/device-approval');
+        if (currentSession?.access_token !== accessToken) return;
+        if (!['not_requested', 'pending', 'approved', 'denied'].includes(result.status)) {
+          throw new Error('기기 승인 응답 형식이 올바르지 않습니다.');
+        }
+
+        const messages = {
+          not_requested: '이 기기는 아직 승인 요청을 보내지 않았습니다.',
+          pending: '기기 승인 대기 중입니다. 운영 관리자가 서버에서 승인해야 합니다.',
+          approved: '기기 승인이 완료되었습니다.',
+          denied: '기기 승인이 거부되었습니다. 운영 관리자에게 문의해 주세요.',
+        };
+        deviceStatus.textContent = messages[result.status];
+        requestDeviceApproval.hidden = result.status !== 'not_requested';
+        refreshDeviceApproval.hidden = result.status !== 'pending';
+        workspace.hidden = result.status !== 'approved';
+
+        if (result.status === 'approved') {
+          try { await loadNotes(); }
+          catch (error) {
+            const item = document.createElement('li');
+            item.textContent = error.message;
+            notesList.replaceChildren(item);
+          }
+        } else if (result.status === 'pending') {
+          approvalPollTimer = setTimeout(refreshApprovalStatus, 10000);
+        } else {
+          notesList.replaceChildren();
+        }
+      } catch (error) {
+        if (currentSession?.access_token !== accessToken) return;
+        workspace.hidden = true;
+        requestDeviceApproval.hidden = true;
+        refreshDeviceApproval.hidden = false;
+        deviceStatus.textContent = `승인 상태를 확인하지 못했습니다: ${error.message}`;
+      }
     }
 
     function resetEditor() {
@@ -170,25 +244,24 @@
     }
 
     async function renderSession(session) {
+      clearTimeout(approvalPollTimer);
       currentSession = session;
       const signedIn = Boolean(session?.user && session?.access_token);
       status.textContent = signedIn ? '로그인되었습니다.' : '로그인되지 않았습니다.';
       form.hidden = signedIn;
       logoutButton.hidden = !signedIn;
       accountInfo.hidden = !signedIn;
-      workspace.hidden = !signedIn;
+      deviceApproval.hidden = !signedIn;
+      workspace.hidden = true;
       accountEmail.textContent = signedIn ? session.user.email || '이메일 정보 없음' : '';
       if (!signedIn) {
         resetEditor();
         notesList.replaceChildren();
+        requestDeviceApproval.hidden = true;
+        refreshDeviceApproval.hidden = true;
         return;
       }
-      try { await loadNotes(); }
-      catch (error) {
-        const item = document.createElement('li');
-        item.textContent = error.message;
-        notesList.replaceChildren(item);
-      }
+      await refreshApprovalStatus();
     }
 
     try {
@@ -235,6 +308,18 @@
         } catch (error) { authMessage.textContent = error?.message || '로그아웃에 실패했습니다.'; }
         finally { logoutButton.disabled = false; }
       });
+
+      requestDeviceApproval.addEventListener('click', async () => {
+        requestDeviceApproval.disabled = true;
+        try {
+          await apiRequest('/api/device-approval', { method: 'POST' });
+          await refreshApprovalStatus();
+        } catch (error) {
+          deviceStatus.textContent = `승인 요청을 보내지 못했습니다: ${error.message}`;
+        } finally { requestDeviceApproval.disabled = false; }
+      });
+
+      refreshDeviceApproval.addEventListener('click', refreshApprovalStatus);
 
       noteForm.addEventListener('submit', async event => {
         event.preventDefault();

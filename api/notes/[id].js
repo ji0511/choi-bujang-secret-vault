@@ -1,9 +1,14 @@
 
-import { isUuid, requireStudent } from '../_lib/auth.js';
+import {
+  isUuid,
+  requireApprovedDevice,
+  requireStudent,
+} from '../_lib/auth.js';
 
 export default async function handler(req, res) {
   const auth = await requireStudent(req, res);
   if (!auth) return;
+  if (!await requireApprovedDevice(req, res, auth)) return;
 
   const id = req.query?.id;
 

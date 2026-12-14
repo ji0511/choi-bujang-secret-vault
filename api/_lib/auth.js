@@ -52,3 +52,52 @@ export function isUuid(value) {
   return typeof value === 'string'
     && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(value);
 }
+
+const DEVICE_ID_PATTERN = /^[0-9a-f]{16}$/u;
+
+export function getDeviceId(req) {
+  const deviceId = req.headers['x-device-id'];
+  return typeof deviceId === 'string' && DEVICE_ID_PATTERN.test(deviceId)
+    ? deviceId
+    : null;
+}
+
+export async function getDeviceApproval(supabase, userId, deviceId) {
+  return supabase
+    .from('device_approvals')
+    .select('status')
+    .eq('owner_id', userId)
+    .eq('device_id', deviceId)
+    .maybeSingle();
+}
+
+export async function requireApprovedDevice(req, res, auth) {
+  const deviceId = getDeviceId(req);
+  if (!deviceId) {
+    res.status(400).json({ error: 'A valid device identifier is required' });
+    return false;
+  }
+
+  const { data, error } = await getDeviceApproval(
+    auth.supabase,
+    auth.userId,
+    deviceId,
+  );
+  if (error) {
+    res.status(500).json({ error: 'Failed to verify device approval' });
+    return false;
+  }
+
+  if (data?.status !== 'approved') {
+    const code = data?.status === 'denied' ? 'device_denied' : 'device_pending';
+    res.status(403).json({
+      error: data?.status === 'denied'
+        ? 'This device was denied'
+        : 'This device is not approved',
+      code,
+    });
+    return false;
+  }
+
+  return true;
+}

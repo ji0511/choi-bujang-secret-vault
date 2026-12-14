@@ -163,3 +163,11 @@ npm.cmd run policy:restore:test
 ```
 
 두 명령의 실제 출력과 심판 판정은 별개입니다. 실행하지 않은 결과를 README에 통과로 기록하지 않습니다.
+
+## 11단계: 설치형 자료실과 서버 기기 승인
+
+`public/manifest.webmanifest`로 설치형 웹앱을 제공하며, 로그인 뒤 `/api/device-approval`의 서버 상태를 확인한 다음 승인된 기기에서만 자료실 UI와 `/api/notes` CRUD API를 엽니다. 승인 요청은 `pending`으로만 등록되고 자동 승인 기능이나 브라우저 승인 권한은 없습니다. `device_id`는 브라우저에 저장되는 임의의 16자리 공개 식별자이며 기기 키나 인증 토큰이 아닙니다. 그러므로 강한 기기 증명이 필요한 운영 환경에서는 승인 전 별도의 운영 기기 증명 수단을 추가해야 합니다.
+
+Supabase SQL Editor에서 `supabase/device-approvals.sql`을 운영자가 적용해야 합니다. 테이블은 RLS가 켜져 있고 `anon` 및 `authenticated`에는 권한이 없으며, 서버의 `SUPABASE_SECRET_KEY`로 동작하는 함수만 조회·요청 등록·상태 확인을 합니다. 운영 관리자는 DB의 보안된 관리 경로에서 요청을 조회하고, 본인 권한으로 해당 `owner_id`와 `device_id`에 한정해 `status`를 `approved` 또는 `denied`로 설정하고 `decided_at = now()`를 기록해야 합니다. 앱에는 승인 API가 없으며 사용자 본인이 승인 상태를 바꿀 수 없습니다. 배포 환경에는 기존과 같이 `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, 서버 전용 `SUPABASE_SECRET_KEY`가 필요합니다. 테이블이나 서버 설정을 사용할 수 없으면 자료실은 닫힌 상태로 유지됩니다.
+
+로컬 정적 빌드 확인은 `npm run build -- --local`입니다. 이 빌드는 실제 Supabase DB 설정, 관리자 승인 권한, 배포 및 운영 승인 동작을 검증하지 않습니다. 운영 확인은 로그인 후 **기기 승인 요청**을 누르고 승인 대기/승인 완료/거부 표시를 확인합니다. 대기 상태에서는 목록과 편집기가 보이지 않고, 관리자가 DB에서 승인한 뒤 상태가 갱신되어야 자료실이 열립니다.
