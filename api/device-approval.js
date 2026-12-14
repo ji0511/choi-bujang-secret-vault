@@ -513,20 +513,27 @@ export default async function handler(req, res) {
     });
   }
 
-  const auth = await requireStudent(req, res);
-
-  if (!auth) return;
+  let stage = 'student-authentication';
+  let action = null;
 
   try {
-    if (req.method === 'GET') {
-      const action = req.query?.action;
+    const auth = await requireStudent(req, res);
 
+    if (!auth) return;
+
+    action = req.method === 'GET'
+      ? req.query?.action
+      : req.body?.action;
+
+    if (req.method === 'GET') {
       if (action === 'begin') {
+        stage = 'create-authentication-options';
         const result = await createAuthenticationOptions(auth);
         return res.status(200).json(result);
       }
 
       if (action === 'register-options') {
+        stage = 'create-registration-options';
         const options = await createRegistrationOptions(auth);
 
         return res.status(200).json({
@@ -536,6 +543,7 @@ export default async function handler(req, res) {
       }
 
       if (action === 'status') {
+        stage = 'get-device-status';
         return await getDeviceStatus(req, res, auth);
       }
 
@@ -544,13 +552,13 @@ export default async function handler(req, res) {
       });
     }
 
-    const action = req.body?.action;
-
     if (action === 'verify-registration') {
+      stage = 'verify-device-registration';
       return await verifyDeviceRegistration(req, res, auth);
     }
 
     if (action === 'verify-authentication') {
+      stage = 'verify-device-authentication';
       return await verifyDeviceAuthentication(req, res, auth);
     }
 
@@ -558,12 +566,10 @@ export default async function handler(req, res) {
       error: 'Invalid action',
     });
   } catch (error) {
-    // 鍮꾨?踰덊샇, 荑좏궎, ?몄쬆 ?좏겙, 媛쒖씤?ㅻ뒗 濡쒓렇??湲곕줉?섏? ?딅뒗??
     console.error('[DEVICE APPROVAL ERROR]', {
+      stage,
       method: req.method,
-      action: req.method === 'GET'
-        ? req.query?.action
-        : req.body?.action,
+      action,
       name: error instanceof Error
         ? error.name
         : 'UnknownError',
@@ -577,6 +583,7 @@ export default async function handler(req, res) {
 
     return res.status(500).json({
       error: 'Device approval service error',
+      stage,
     });
   }
 }
