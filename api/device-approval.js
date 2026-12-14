@@ -60,7 +60,7 @@ async function saveChallenge(
   challenge,
 ) {
   const { error: deleteError } = await supabase
-    .from('device_challenges')
+    .from('webauthn_challenges')
     .delete()
     .eq('owner_id', userId)
     .eq('purpose', purpose);
@@ -74,7 +74,7 @@ async function saveChallenge(
   ).toISOString();
 
   const { error } = await supabase
-    .from('device_challenges')
+    .from('webauthn_challenges')
     .insert({
       owner_id: userId,
       purpose,
@@ -93,7 +93,7 @@ async function consumeChallenge(
   purpose,
 ) {
   const { data, error } = await supabase.rpc(
-    'consume_device_challenge',
+    'consume_webauthn_challenge',
     {
       p_owner_id: userId,
       p_purpose: purpose,
@@ -135,12 +135,12 @@ async function createRegistrationOptions(auth) {
   );
 
   const options = await generateRegistrationOptions({
-    rpName: 'BYTE BACK 보호 자료실',
+    rpName: 'BYTE BACK Secure Vault',
     rpID,
 
     userID: new TextEncoder().encode(auth.userId),
     userName: auth.userId,
-    userDisplayName: 'BYTE BACK 사용자',
+    userDisplayName: 'BYTE BACK Student',
 
     attestationType: 'none',
 
@@ -558,7 +558,7 @@ export default async function handler(req, res) {
       error: 'Invalid action',
     });
   } catch (error) {
-    // 비밀번호, 쿠키, 인증 토큰, 개인키는 로그에 기록하지 않는다.
+    // 鍮꾨?踰덊샇, 荑좏궎, ?몄쬆 ?좏겙, 媛쒖씤?ㅻ뒗 濡쒓렇??湲곕줉?섏? ?딅뒗??
     console.error('[DEVICE APPROVAL ERROR]', {
       method: req.method,
       action: req.method === 'GET'
