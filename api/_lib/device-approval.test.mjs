@@ -1,15 +1,24 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { requireApprovedDevice } from './auth.js';
 
-function response() {
+process.env.DEVICE_SESSION_SECRET =
+  'unit-test-only-secret-not-for-production-123456789';
+
+const {
+  createDeviceProof,
+  requireApprovedDevice,
+} = await import('./auth.js');
+
+function createResponse() {
   return {
     statusCode: null,
     payload: null,
+
     status(code) {
       this.statusCode = code;
       return this;
     },
+
     json(payload) {
       this.payload = payload;
       return this;
@@ -17,53 +26,134 @@ function response() {
   };
 }
 
-function supabaseWithStatus(status) {
+function createSupabase(status) {
   return {
     from(table) {
       assert.equal(table, 'device_approvals');
-      return {
-        select(columns) {
-          assert.equal(columns, 'status');
+
+      const query = {
+        select() {
           return this;
         },
+
         eq() {
           return this;
         },
+
         async maybeSingle() {
-          return { data: status ? { status } : null, error: null };
+          return {
+            data: status
+              ? {
+                  status,
+                  credential_id: 'test-credential-id',
+                  credential_public_key: 'test-public-key',
+                }
+              : null,
+
+            error: null,
+          };
         },
       };
+
+      return query;
     },
   };
 }
 
-test('approved device passes the server-side gate', async () => {
-  const res = response();
-  const allowed = await requireApprovedDevice(
-    { headers: { 'x-device-id': '0123456789abcdef' } },
+const userId = 'test-user';
+
+const deviceId = '0123456789abcdef';
+
+test('missing device proof is rejected', async () => {
+  const res = createResponse();
+
+  const result = await requireApprovedDevice(
+    { headers: {} },
     res,
-    { userId: 'owner', supabase: supabaseWithStatus('approved') },
+    {
+      userId,
+      supabase: createSupabase('approved'),
+    },
   );
 
-  assert.equal(allowed, true);
+  assert.equal(result, false);
+  assert.equal(res.statusCode, 403);
+  assert.equal(res.payload.code, 'device_proof_required');
+});
+
+test('approved device with valid proof is allowed', async () => {
+  const proof = await createDeviceProof(
+    userId,
+    deviceId,
+  );
+
+  const res = createResponse();
+
+  const result = await requireApprovedDevice(
+    {
+      headers: {
+        'x-device-proof': proof,
+      },
+    },
+    res,
+    {
+      userId,
+      supabase: createSupabase('approved'),
+    },
+  );
+
+  assert.equal(result, true);
   assert.equal(res.statusCode, null);
 });
 
-for (const [status, code] of [
-  ['pending', 'device_pending'],
-  ['denied', 'device_denied'],
-  [null, 'device_pending'],
-]) {
-  test(`${status || 'unregistered'} device is rejected by the server-side gate`, async () => {
-    const res = response();
-    const allowed = await requireApprovedDevice(
-      { headers: { 'x-device-id': '0123456789abcdef' } },
-      res,
-      { userId: 'owner', supabase: supabaseWithStatus(status) },
-    );
+test('pending device is rejected', async () => {
+  const proof = await createDeviceProof(
+    userId,
+    deviceId,
+  );
 
-    assert.equal(allowed, false);
-    assert.equal(res.statusCode, 403);
-    assert.equal(res.payload.code, code);
-  });
-}
+  const res = createResponse();
+
+  const result = await requireApprovedDevice(
+    {
+      headers: {
+        'x-device-proof': proof,
+      },
+    },
+    res,
+    {
+      userId,
+      supabase: createSupabase('pending'),
+    },
+  );
+
+  assert.equal(result, false);
+  assert.equal(res.statusCode, 403);
+  assert.equal(res.payload.code, 'device_pending');
+});
+
+test('denied device is rejected', async () => {
+  const proof = await createDeviceProof(
+    userId,
+    deviceId,
+  );
+
+  const res = createResponse();
+
+  const result = await requireApprovedDevice(
+    {
+      headers: {
+        'x-device-proof': proof,
+      },
+    },
+    res,
+    {
+      userId,
+      supabase: createSupabase('denied'),
+    },
+  );
+
+  assert.equal(result, false);
+  assert.equal(res.statusCode, 403);
+  assert.equal(res.payload.code, 'device_denied');
+});

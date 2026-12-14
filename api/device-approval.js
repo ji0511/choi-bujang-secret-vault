@@ -1,64 +1,531 @@
 import {
+  generateRegistrationOptions,
+  verifyRegistrationResponse,
+  generateAuthenticationOptions,
+  verifyAuthenticationResponse,
+} from '@simplewebauthn/server';
+
+import {
+  createDeviceProof,
   getDeviceApproval,
-  getDeviceId,
+  isDeviceId,
+  readDeviceProof,
   requireStudent,
 } from './_lib/auth.js';
+
+function getWebAuthnConfig() {
+  const rawOrigin = process.env.WEBAUTHN_ORIGIN;
+
+  if (!rawOrigin) {
+    throw new Error('WEBAUTHN_ORIGIN is required');
+  }
+
+  const parsed = new URL(rawOrigin);
+
+  if (
+    parsed.pathname !== '/' ||
+    parsed.search ||
+    parsed.hash
+  ) {
+    throw new Error('Invalid WebAuthn origin');
+  }
+
+  if (
+    parsed.protocol !== 'https:' &&
+    parsed.hostname !== 'localhost'
+  ) {
+    throw new Error('WebAuthn requires HTTPS');
+  }
+
+  const rpID = process.env.WEBAUTHN_RP_ID || parsed.hostname;
+
+  if (
+    parsed.hostname !== rpID &&
+    !parsed.hostname.endsWith(`.${rpID}`)
+  ) {
+    throw new Error('Invalid WebAuthn RP ID');
+  }
+
+  return {
+    origin: parsed.origin,
+    rpID,
+  };
+}
+
+async function saveChallenge(
+  supabase,
+  userId,
+  purpose,
+  challenge,
+) {
+  const { error: deleteError } = await supabase
+    .from('device_challenges')
+    .delete()
+    .eq('owner_id', userId)
+    .eq('purpose', purpose);
+
+  if (deleteError) {
+    throw new Error('Failed to clear previous challenge');
+  }
+
+  const expiresAt = new Date(
+    Date.now() + 2 * 60 * 1000,
+  ).toISOString();
+
+  const { error } = await supabase
+    .from('device_challenges')
+    .insert({
+      owner_id: userId,
+      purpose,
+      challenge,
+      expires_at: expiresAt,
+    });
+
+  if (error) {
+    throw new Error('Failed to save challenge');
+  }
+}
+
+async function consumeChallenge(
+  supabase,
+  userId,
+  purpose,
+) {
+  const { data, error } = await supabase.rpc(
+    'consume_device_challenge',
+    {
+      p_owner_id: userId,
+      p_purpose: purpose,
+    },
+  );
+
+  if (error) {
+    throw new Error('Failed to consume challenge');
+  }
+
+  return typeof data === 'string' ? data : null;
+}
+
+async function getRegisteredDevices(supabase, userId) {
+  const { data, error } = await supabase
+    .from('device_approvals')
+    .select(`
+      device_id,
+      credential_id,
+      transports
+    `)
+    .eq('owner_id', userId)
+    .not('credential_id', 'is', null)
+    .not('credential_public_key', 'is', null);
+
+  if (error) {
+    throw new Error('Failed to load registered devices');
+  }
+
+  return data || [];
+}
+
+async function createRegistrationOptions(auth) {
+  const { rpID } = getWebAuthnConfig();
+
+  const devices = await getRegisteredDevices(
+    auth.supabase,
+    auth.userId,
+  );
+
+  const options = await generateRegistrationOptions({
+    rpName: 'BYTE BACK 보호 자료실',
+    rpID,
+
+    userID: new TextEncoder().encode(auth.userId),
+    userName: auth.userId,
+    userDisplayName: 'BYTE BACK 사용자',
+
+    attestationType: 'none',
+
+    authenticatorSelection: {
+      authenticatorAttachment: 'platform',
+      residentKey: 'required',
+      userVerification: 'required',
+    },
+
+    excludeCredentials: devices.map(device => ({
+      id: device.credential_id,
+      transports: device.transports || [],
+    })),
+
+    timeout: 60000,
+  });
+
+  await saveChallenge(
+    auth.supabase,
+    auth.userId,
+    'registration',
+    options.challenge,
+  );
+
+  return options;
+}
+
+async function createAuthenticationOptions(auth) {
+  const { rpID } = getWebAuthnConfig();
+
+  const devices = await getRegisteredDevices(
+    auth.supabase,
+    auth.userId,
+  );
+
+  if (!devices.length) {
+    return {
+      mode: 'register',
+      options: await createRegistrationOptions(auth),
+    };
+  }
+
+  const options = await generateAuthenticationOptions({
+    rpID,
+
+    allowCredentials: devices.map(device => ({
+      id: device.credential_id,
+      transports: device.transports || [],
+    })),
+
+    userVerification: 'required',
+    timeout: 60000,
+  });
+
+  await saveChallenge(
+    auth.supabase,
+    auth.userId,
+    'authentication',
+    options.challenge,
+  );
+
+  return {
+    mode: 'authenticate',
+    options,
+  };
+}
+
+async function verifyDeviceRegistration(
+  req,
+  res,
+  auth,
+) {
+  const { response, deviceId } = req.body ?? {};
+
+  if (!isDeviceId(deviceId) || !response) {
+    return res.status(400).json({
+      error: 'Invalid registration data',
+    });
+  }
+
+  const expectedChallenge = await consumeChallenge(
+    auth.supabase,
+    auth.userId,
+    'registration',
+  );
+
+  if (!expectedChallenge) {
+    return res.status(400).json({
+      error: 'Registration challenge expired',
+    });
+  }
+
+  const { origin, rpID } = getWebAuthnConfig();
+
+  let verification;
+
+  try {
+    verification = await verifyRegistrationResponse({
+      response,
+      expectedChallenge,
+      expectedOrigin: origin,
+      expectedRPID: rpID,
+      requireUserVerification: true,
+    });
+  } catch {
+    return res.status(400).json({
+      error: 'Device registration verification failed',
+    });
+  }
+
+  if (!verification.verified || !verification.registrationInfo) {
+    return res.status(403).json({
+      error: 'Device registration was not verified',
+    });
+  }
+
+  const credential = verification.registrationInfo.credential;
+
+  const credentialPublicKey = Buffer
+    .from(credential.publicKey)
+    .toString('base64url');
+
+  const { data: existing, error: lookupError } =
+    await getDeviceApproval(
+      auth.supabase,
+      auth.userId,
+      deviceId,
+    );
+
+  if (lookupError) {
+    return res.status(500).json({
+      error: 'Failed to check existing device',
+    });
+  }
+
+  if (existing) {
+    return res.status(409).json({
+      error: 'This device ID already exists',
+    });
+  }
+
+  const { error: insertError } = await auth.supabase
+    .from('device_approvals')
+    .insert({
+      owner_id: auth.userId,
+      device_id: deviceId,
+
+      credential_id: credential.id,
+      credential_public_key: credentialPublicKey,
+
+      sign_count: credential.counter,
+      transports: credential.transports || [],
+
+      status: 'pending',
+    });
+
+  if (insertError) {
+    return res.status(500).json({
+      error: 'Failed to submit device approval request',
+    });
+  }
+
+  const deviceProof = await createDeviceProof(
+    auth.userId,
+    deviceId,
+  );
+
+  return res.status(202).json({
+    verified: true,
+    status: 'pending',
+    deviceProof,
+  });
+}
+
+async function verifyDeviceAuthentication(
+  req,
+  res,
+  auth,
+) {
+  const { response } = req.body ?? {};
+
+  if (!response || typeof response.id !== 'string') {
+    return res.status(400).json({
+      error: 'Invalid authentication response',
+    });
+  }
+
+  const expectedChallenge = await consumeChallenge(
+    auth.supabase,
+    auth.userId,
+    'authentication',
+  );
+
+  if (!expectedChallenge) {
+    return res.status(400).json({
+      error: 'Authentication challenge expired',
+    });
+  }
+
+  const { data: device, error: lookupError } =
+    await auth.supabase
+      .from('device_approvals')
+      .select(`
+        id,
+        owner_id,
+        device_id,
+        credential_id,
+        credential_public_key,
+        sign_count,
+        transports,
+        status
+      `)
+      .eq('owner_id', auth.userId)
+      .eq('credential_id', response.id)
+      .maybeSingle();
+
+  if (lookupError) {
+    return res.status(500).json({
+      error: 'Failed to find registered device',
+    });
+  }
+
+  if (!device || !device.credential_public_key) {
+    return res.status(403).json({
+      error: 'Unknown device credential',
+    });
+  }
+
+  const { origin, rpID } = getWebAuthnConfig();
+
+  let verification;
+
+  try {
+    verification = await verifyAuthenticationResponse({
+      response,
+
+      expectedChallenge,
+      expectedOrigin: origin,
+      expectedRPID: rpID,
+
+      credential: {
+        id: device.credential_id,
+
+        publicKey: new Uint8Array(
+          Buffer.from(
+            device.credential_public_key,
+            'base64url',
+          ),
+        ),
+
+        counter: Number(device.sign_count || 0),
+        transports: device.transports || [],
+      },
+
+      requireUserVerification: true,
+    });
+  } catch {
+    return res.status(403).json({
+      error: 'Device private-key verification failed',
+    });
+  }
+
+  if (!verification.verified) {
+    return res.status(403).json({
+      error: 'Device authentication was not verified',
+    });
+  }
+
+  const { newCounter } = verification.authenticationInfo;
+
+  const { error: updateError } = await auth.supabase
+    .from('device_approvals')
+    .update({
+      sign_count: newCounter,
+    })
+    .eq('id', device.id);
+
+  if (updateError) {
+    return res.status(500).json({
+      error: 'Failed to update device counter',
+    });
+  }
+
+  const deviceProof = await createDeviceProof(
+    auth.userId,
+    device.device_id,
+  );
+
+  return res.status(200).json({
+    verified: true,
+    status: device.status,
+    deviceProof,
+  });
+}
+
+async function getDeviceStatus(req, res, auth) {
+  const proof = await readDeviceProof(req, auth.userId);
+
+  if (!proof) {
+    return res.status(401).json({
+      error: 'Device authentication is required',
+      code: 'device_proof_required',
+    });
+  }
+
+  const { data, error } = await getDeviceApproval(
+    auth.supabase,
+    auth.userId,
+    proof.deviceId,
+  );
+
+  if (error) {
+    return res.status(500).json({
+      error: 'Failed to retrieve device status',
+    });
+  }
+
+  if (!data) {
+    return res.status(404).json({
+      error: 'Device not found',
+    });
+  }
+
+  return res.status(200).json({
+    status: data.status,
+  });
+}
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
   if (!['GET', 'POST'].includes(req.method)) {
     res.setHeader('Allow', 'GET, POST');
-    return res.status(405).json({ error: 'Method not allowed' });
-  }
 
-  const auth = await requireStudent(req, res);
-  if (!auth) return;
-
-  const deviceId = getDeviceId(req);
-  if (!deviceId) {
-    return res.status(400).json({
-      error: 'A valid device identifier is required',
+    return res.status(405).json({
+      error: 'Method not allowed',
     });
   }
 
-  let created = false;
-  if (req.method === 'POST') {
-    const { data: existing, error: lookupError } = await getDeviceApproval(
-      auth.supabase,
-      auth.userId,
-      deviceId,
-    );
-    if (lookupError) {
-      return res.status(500).json({ error: 'Failed to check device request' });
-    }
+  const auth = await requireStudent(req, res);
 
-    if (!existing) {
-      const { error: insertError } = await auth.supabase
-        .from('device_approvals')
-        .insert({
-          owner_id: auth.userId,
-          device_id: deviceId,
-          status: 'pending',
-        });
+  if (!auth) return;
 
-      if (insertError && insertError.code !== '23505') {
-        return res.status(500).json({ error: 'Failed to submit device request' });
+  try {
+    if (req.method === 'GET') {
+      const action = req.query?.action;
+
+      if (action === 'begin') {
+        const result = await createAuthenticationOptions(auth);
+        return res.status(200).json(result);
       }
-      created = !insertError;
+
+      if (action === 'register-options') {
+        const options = await createRegistrationOptions(auth);
+
+        return res.status(200).json({
+          mode: 'register',
+          options,
+        });
+      }
+
+      if (action === 'status') {
+        return await getDeviceStatus(req, res, auth);
+      }
+
+      return res.status(400).json({
+        error: 'Invalid action',
+      });
     }
-  }
 
-  const { data, error } = await getDeviceApproval(
-    auth.supabase,
-    auth.userId,
-    deviceId,
-  );
-  if (error) {
-    return res.status(500).json({ error: 'Failed to check device approval' });
-  }
+    const action = req.body?.action;
 
-  return res.status(created ? 202 : 200).json({
-    status: data?.status || 'not_requested',
-  });
+    if (action === 'verify-registration') {
+      return await verifyDeviceRegistration(req, res, auth);
+    }
+
+    if (action === 'verify-authentication') {
+      return await verifyDeviceAuthentication(req, res, auth);
+    }
+
+    return res.status(400).json({
+      error: 'Invalid action',
+    });
+  } catch {
+    return res.status(500).json({
+      error: 'Device approval service error',
+    });
+  }
 }

@@ -3,350 +3,1803 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+
   <title>BYTE BACK | 보호된 자료실</title>
+
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="theme-color" content="#101a28">
   <meta name="mobile-web-app-capable" content="yes">
-  <style>
-    :root { color-scheme: dark; font-family: system-ui, sans-serif; }
-    body { margin: 0; min-height: 100vh; background: #101a28; color: #ecf4ff; }
-    main { max-width: 760px; margin: 0 auto; padding: 44px 22px 64px; }
-    .eyebrow { color: #8ad8df; font-size: 14px; font-weight: 700; letter-spacing: .08em; }
-    h1 { margin: 16px 0; font-size: clamp(30px, 7vw, 48px); line-height: 1.2; }
-    p { font-size: 16px; line-height: 1.7; color: #bfd0e5; }
-    .notice, .panel { margin: 22px 0; padding: 18px; border: 1px solid #51667c; border-radius: 14px; background: #1a2a3d; }
-    .notice { border-color: #4c8c88; color: #d8fffa; }
-    ul { list-style: none; display: grid; gap: 12px; padding: 0; }
-    li { border: 1px solid #51667c; border-radius: 14px; padding: 17px 19px; background: #1a2a3d; }
-    li strong { display: block; font-size: 18px; margin-bottom: 5px; }
-    li span { display: block; color: #bfd0e5; white-space: pre-wrap; }
-    .auth form, #note-form { display: grid; gap: 12px; }
-    label { display: grid; gap: 6px; color: #bfd0e5; }
-    input, textarea, button { box-sizing: border-box; width: 100%; padding: 11px 12px; border: 1px solid #71869d; border-radius: 8px; font: inherit; }
-    input, textarea { color: #ecf4ff; background: #101a28; }
-    textarea { min-height: 110px; resize: vertical; }
-    button { color: #101a28; background: #8ad8df; font-weight: 700; cursor: pointer; }
-    button.secondary { color: #ecf4ff; background: #33485f; }
-    button.danger { color: #fff; background: #8b3d4d; }
-    button:disabled { cursor: wait; opacity: .7; }
-    .actions { display: flex; gap: 8px; margin-top: 12px; }
-    .actions button { flex: 1; }
-    [role="alert"] { color: #ffe3e8; }
-    [hidden] { display: none !important; }
-  </style>
-</head>
-<body>
-  <main>
-    <div class="eyebrow">BYTE BACK · 3단계 인증 자료실</div>
-    <h1>보호된 자료실</h1>
-    <p>가상 메모 자료실입니다. 로그인한 계정의 메모를 추가하고 관리할 수 있습니다.</p>
-    <section class="panel auth" aria-labelledby="auth-heading">
-      <h2 id="auth-heading">계정 로그인</h2>
-      <p id="auth-status" role="status" aria-live="polite">로그인 설정을 확인하는 중입니다.</p>
-      <p id="account-info" hidden>로그인 계정: <strong id="account-email"></strong></p>
-      <form id="login-form" hidden>
-        <label>이메일<input name="email" type="email" autocomplete="username" required></label>
-        <label>비밀번호<input name="password" type="password" autocomplete="current-password" required></label>
-        <button id="login-button" type="submit">로그인</button>
-      </form>
-      <button id="logout-button" type="button" class="secondary" hidden>로그아웃</button>
-      <p id="auth-message" role="alert" aria-live="assertive"></p>
-    </section>
-    <section id="device-approval" class="panel" aria-labelledby="device-heading" hidden>
-      <h2 id="device-heading">기기 승인 상태</h2>
-      <p id="device-status" role="status" aria-live="polite">
-        기기 승인 상태를 확인하고 있습니다.
-      </p>
-      <p>요청은 자동 승인되지 않습니다. 승인된 기기에서만 자료실을 열 수 있습니다.</p>
-      <button id="request-device-approval" type="button" hidden>기기 승인 요청</button>
-      <button id="refresh-device-approval" type="button" class="secondary" hidden>
-        승인 상태 다시 확인
-      </button>
-    </section>
-    <section id="workspace" hidden>
-      <section class="panel" aria-labelledby="editor-heading">
-        <h2 id="editor-heading">메모 추가</h2>
-        <form id="note-form">
-          <label>제목<input id="note-title" name="title" maxlength="160" required></label>
-          <label>내용<textarea id="note-body" name="body" required></textarea></label>
-          <div class="actions">
-            <button id="save-note" type="submit">메모 추가</button>
-            <button id="cancel-edit" type="button" class="secondary" hidden>수정 취소</button>
-          </div>
-        </form>
-        <p id="notes-message" role="status" aria-live="polite"></p>
-      </section>
-      <h2>내 가상 메모</h2>
-      <ul id="notes" aria-live="polite"><li>자료를 불러오는 중입니다.</li></ul>
-    </section>
-  </main>
-  <script type="module">
-    const status = document.querySelector('#auth-status');
-    const form = document.querySelector('#login-form');
-    const loginButton = document.querySelector('#login-button');
-    const logoutButton = document.querySelector('#logout-button');
-    const accountInfo = document.querySelector('#account-info');
-    const accountEmail = document.querySelector('#account-email');
-    const authMessage = document.querySelector('#auth-message');
-    const deviceApproval = document.querySelector('#device-approval');
-    const deviceStatus = document.querySelector('#device-status');
-    const requestDeviceApproval = document.querySelector('#request-device-approval');
-    const refreshDeviceApproval = document.querySelector('#refresh-device-approval');
-    const workspace = document.querySelector('#workspace');
-    const notesList = document.querySelector('#notes');
-    const noteForm = document.querySelector('#note-form');
-    const noteTitle = document.querySelector('#note-title');
-    const noteBody = document.querySelector('#note-body');
-    const saveNote = document.querySelector('#save-note');
-    const cancelEdit = document.querySelector('#cancel-edit');
-    const notesMessage = document.querySelector('#notes-message');
-    let supabase;
-    let currentSession = null;
-    let editingId = null;
-    let rendering = false;
-    let approvalPollTimer = null;
 
-    function getDeviceId() {
-      const storageKey = 'byte-back-device-id';
-      const savedId = localStorage.getItem(storageKey);
-      if (/^[0-9a-f]{16}$/u.test(savedId || '')) return savedId;
-      const bytes = crypto.getRandomValues(new Uint8Array(8));
-      const deviceId = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
-      localStorage.setItem(storageKey, deviceId);
-      return deviceId;
+  <link rel="icon" href="/icons/byte-back.svg" type="image/svg+xml">
+
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, sans-serif;
     }
 
-    function showNoteMessage(text) { notesMessage.textContent = text || ''; }
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #101a28;
+      color: #ecf4ff;
+    }
+
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 36px 22px 64px;
+    }
+
+    .eyebrow {
+      color: #8ad8df;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: .08em;
+    }
+
+    h1 {
+      margin: 16px 0;
+      font-size: clamp(30px, 7vw, 48px);
+      line-height: 1.2;
+    }
+
+    h2 {
+      margin-top: 0;
+      font-size: 21px;
+    }
+
+    p {
+      font-size: 15px;
+      line-height: 1.7;
+      color: #bfd0e5;
+    }
+
+    .notice,
+    .panel {
+      margin: 22px 0;
+      padding: 18px;
+      border: 1px solid #51667c;
+      border-radius: 14px;
+      background: #1a2a3d;
+    }
+
+    .notice {
+      border-color: #4c8c88;
+      color: #d8fffa;
+    }
+
+    .status-grid {
+      display: grid;
+      gap: 8px;
+    }
+
+    .status-item {
+      padding: 12px;
+      border: 1px solid #51667c;
+      border-radius: 9px;
+      background: #101a28;
+    }
+
+    .status-item p {
+      margin: 4px 0;
+    }
+
+    ul {
+      list-style: none;
+      display: grid;
+      gap: 12px;
+      padding: 0;
+    }
+
+    li {
+      border: 1px solid #51667c;
+      border-radius: 14px;
+      padding: 17px 19px;
+      background: #1a2a3d;
+    }
+
+    li strong {
+      display: block;
+      font-size: 18px;
+      margin-bottom: 5px;
+    }
+
+    li span {
+      display: block;
+      color: #bfd0e5;
+      white-space: pre-wrap;
+    }
+
+    .auth form,
+    #note-form {
+      display: grid;
+      gap: 12px;
+    }
+
+    label {
+      display: grid;
+      gap: 6px;
+      color: #bfd0e5;
+    }
+
+    input,
+    textarea,
+    button {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid #71869d;
+      border-radius: 8px;
+      font: inherit;
+    }
+
+    input,
+    textarea {
+      color: #ecf4ff;
+      background: #101a28;
+    }
+
+    textarea {
+      min-height: 110px;
+      resize: vertical;
+    }
+
+    button {
+      color: #101a28;
+      background: #8ad8df;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button.secondary {
+      color: #ecf4ff;
+      background: #33485f;
+    }
+
+    button.danger {
+      color: #fff;
+      background: #8b3d4d;
+    }
+
+    button:disabled {
+      cursor: wait;
+      opacity: .7;
+    }
+
+    button + button {
+      margin-top: 8px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .actions button {
+      flex: 1;
+    }
+
+    [role="alert"] {
+      color: #ffe3e8;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    .help-text {
+      font-size: 13px;
+      color: #91a8c1;
+    }
+
+    .success-text {
+      color: #8ad8df;
+    }
+  </style>
+</head>
+
+<body>
+  <main>
+
+    <div class="eyebrow">
+      BYTE BACK · 3단계 인증 자료실
+    </div>
+
+    <h1>보호된 자료실</h1>
+
+    <p>
+      가상 메모 자료실입니다.
+      로그인한 계정의 메모를 추가하고 관리할 수 있습니다.
+    </p>
+
+    <!-- 앱 설치 및 실행 상태 -->
+    <section class="notice" id="app-status">
+
+      <h2>앱 실행 상태</h2>
+
+      <div class="status-grid">
+
+        <div class="status-item">
+          <strong>네트워크 상태</strong>
+          <p id="connection-status" role="status">
+            연결 상태를 확인하고 있습니다.
+          </p>
+        </div>
+
+        <div class="status-item">
+          <strong>앱 설치 상태</strong>
+          <p id="install-status" role="status">
+            앱 설치 상태를 확인하고 있습니다.
+          </p>
+        </div>
+
+      </div>
+
+      <p class="help-text">
+        앱 설치 여부와 기기 승인 여부는 별도로 확인합니다.
+      </p>
+
+      <button
+        id="install-app"
+        type="button"
+        hidden
+      >
+        앱 설치
+      </button>
+
+    </section>
+
+    <!-- 계정 로그인 -->
+    <section
+      class="panel auth"
+      aria-labelledby="auth-heading"
+    >
+
+      <h2 id="auth-heading">계정 로그인</h2>
+
+      <p
+        id="auth-status"
+        role="status"
+        aria-live="polite"
+      >
+        로그인 설정을 확인하는 중입니다.
+      </p>
+
+      <p id="account-info" hidden>
+        로그인 계정:
+        <strong id="account-email"></strong>
+      </p>
+
+      <form id="login-form" hidden>
+
+        <label>
+          이메일
+          <input
+            name="email"
+            type="email"
+            autocomplete="username"
+            required
+          >
+        </label>
+
+        <label>
+          비밀번호
+          <input
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required
+          >
+        </label>
+
+        <button
+          id="login-button"
+          type="submit"
+        >
+          로그인
+        </button>
+
+      </form>
+
+      <button
+        id="logout-button"
+        type="button"
+        class="secondary"
+        hidden
+      >
+        로그아웃
+      </button>
+
+      <p
+        id="auth-message"
+        role="alert"
+        aria-live="assertive"
+      ></p>
+
+    </section>
+
+    <!-- 기기 승인 -->
+    <section
+      id="device-approval"
+      class="panel"
+      aria-labelledby="device-heading"
+      hidden
+    >
+
+      <h2 id="device-heading">
+        기기 보안 및 승인 상태
+      </h2>
+
+      <p
+        id="device-status"
+        role="status"
+        aria-live="polite"
+      >
+        기기 인증 상태를 확인하고 있습니다.
+      </p>
+
+      <p class="help-text">
+        WebAuthn을 통해 기기의 개인키 소유 여부를 확인합니다.
+        기기 등록이 완료되어도 관리자의 승인 전에는
+        자료실에 접근할 수 없습니다.
+      </p>
+
+      <button
+        id="request-device-approval"
+        type="button"
+      >
+        기기 인증 및 승인 요청
+      </button>
+
+      <button
+        id="refresh-device-approval"
+        type="button"
+        class="secondary"
+        hidden
+      >
+        승인 상태 다시 확인
+      </button>
+
+      <button
+        id="register-new-device"
+        type="button"
+        class="secondary"
+      >
+        다른 기기 등록
+      </button>
+
+    </section>
+
+    <!-- 보호된 자료실 -->
+    <section id="workspace" hidden>
+
+      <section
+        class="panel"
+        aria-labelledby="editor-heading"
+      >
+
+        <h2 id="editor-heading">
+          메모 추가
+        </h2>
+
+        <form id="note-form">
+
+          <label>
+            제목
+
+            <input
+              id="note-title"
+              name="title"
+              maxlength="160"
+              required
+            >
+          </label>
+
+          <label>
+            내용
+
+            <textarea
+              id="note-body"
+              name="body"
+              required
+            ></textarea>
+          </label>
+
+          <div class="actions">
+
+            <button
+              id="save-note"
+              type="submit"
+            >
+              메모 추가
+            </button>
+
+            <button
+              id="cancel-edit"
+              type="button"
+              class="secondary"
+              hidden
+            >
+              수정 취소
+            </button>
+
+          </div>
+
+        </form>
+
+        <p
+          id="notes-message"
+          role="status"
+          aria-live="polite"
+        ></p>
+
+      </section>
+
+      <h2>내 가상 메모</h2>
+
+      <ul
+        id="notes"
+        aria-live="polite"
+      >
+        <li>자료를 불러오는 중입니다.</li>
+      </ul>
+
+    </section>
+
+  </main>
+
+  <script type="module">
+
+    // ============================================
+    // 1. DOM 요소
+    // ============================================
+
+    const status = document.querySelector('#auth-status');
+
+    const form = document.querySelector('#login-form');
+
+    const loginButton =
+      document.querySelector('#login-button');
+
+    const logoutButton =
+      document.querySelector('#logout-button');
+
+    const accountInfo =
+      document.querySelector('#account-info');
+
+    const accountEmail =
+      document.querySelector('#account-email');
+
+    const authMessage =
+      document.querySelector('#auth-message');
+
+    const deviceApproval =
+      document.querySelector('#device-approval');
+
+    const deviceStatus =
+      document.querySelector('#device-status');
+
+    const requestDeviceApproval =
+      document.querySelector('#request-device-approval');
+
+    const refreshDeviceApproval =
+      document.querySelector('#refresh-device-approval');
+
+    const registerNewDeviceButton =
+      document.querySelector('#register-new-device');
+
+    const workspace =
+      document.querySelector('#workspace');
+
+    const notesList =
+      document.querySelector('#notes');
+
+    const noteForm =
+      document.querySelector('#note-form');
+
+    const noteTitle =
+      document.querySelector('#note-title');
+
+    const noteBody =
+      document.querySelector('#note-body');
+
+    const saveNote =
+      document.querySelector('#save-note');
+
+    const cancelEdit =
+      document.querySelector('#cancel-edit');
+
+    const notesMessage =
+      document.querySelector('#notes-message');
+
+    const connectionStatus =
+      document.querySelector('#connection-status');
+
+    const installStatus =
+      document.querySelector('#install-status');
+
+    const installButton =
+      document.querySelector('#install-app');
+
+
+    // ============================================
+    // 2. 전역 상태
+    // ============================================
+
+    let supabase = null;
+
+    let currentSession = null;
+
+    let editingId = null;
+
+    let rendering = false;
+
+    let approvalPollTimer = null;
+
+    // 서버에서 발급한 단기 기기 증명 토큰.
+    // localStorage에 저장하지 않고 메모리에서만 유지한다.
+    let deviceProof = null;
+
+    // PWA 설치 프롬프트
+    let deferredInstallPrompt = null;
+
+
+    // ============================================
+    // 3. 공통 유틸리티
+    // ============================================
+
+    function showNoteMessage(text) {
+      notesMessage.textContent = text || '';
+    }
+
+
+    function createDeviceId() {
+      const bytes = crypto.getRandomValues(
+        new Uint8Array(8)
+      );
+
+      return Array.from(
+        bytes,
+        byte => byte.toString(16).padStart(2, '0')
+      ).join('');
+    }
+
+
+    // Base64URL -> Uint8Array
+    function base64urlToBytes(value) {
+      const base64 = value
+        .replace(/-/gu, '+')
+        .replace(/_/gu, '/');
+
+      const padded =
+        base64 + '='.repeat((4 - base64.length % 4) % 4);
+
+      const binary = atob(padded);
+
+      return Uint8Array.from(
+        binary,
+        char => char.charCodeAt(0)
+      );
+    }
+
+
+    // ArrayBuffer -> Base64URL
+    function bufferToBase64url(buffer) {
+      const bytes = new Uint8Array(buffer);
+
+      let binary = '';
+
+      for (const byte of bytes) {
+        binary += String.fromCharCode(byte);
+      }
+
+      return btoa(binary)
+        .replace(/\+/gu, '-')
+        .replace(/\//gu, '_')
+        .replace(/=+$/gu, '');
+    }
+
+
+    // ============================================
+    // 4. WebAuthn 옵션 변환
+    // ============================================
+
+    function prepareRegistrationOptions(options) {
+      return {
+        ...options,
+
+        challenge: base64urlToBytes(options.challenge),
+
+        user: {
+          ...options.user,
+          id: base64urlToBytes(options.user.id),
+        },
+
+        excludeCredentials:
+          (options.excludeCredentials || []).map(item => ({
+            ...item,
+            id: base64urlToBytes(item.id),
+          })),
+      };
+    }
+
+
+    function prepareAuthenticationOptions(options) {
+      return {
+        ...options,
+
+        challenge: base64urlToBytes(options.challenge),
+
+        allowCredentials:
+          (options.allowCredentials || []).map(item => ({
+            ...item,
+            id: base64urlToBytes(item.id),
+          })),
+      };
+    }
+
+
+    // ============================================
+    // 5. WebAuthn 등록 응답 직렬화
+    // ============================================
+
+    function serializeRegistrationCredential(credential) {
+      return {
+        id: credential.id,
+
+        rawId: bufferToBase64url(
+          credential.rawId
+        ),
+
+        type: credential.type,
+
+        response: {
+          attestationObject: bufferToBase64url(
+            credential.response.attestationObject
+          ),
+
+          clientDataJSON: bufferToBase64url(
+            credential.response.clientDataJSON
+          ),
+
+          transports:
+            credential.response.getTransports?.() || [],
+        },
+
+        clientExtensionResults:
+          credential.getClientExtensionResults?.() || {},
+      };
+    }
+
+
+    // ============================================
+    // 6. WebAuthn 인증 응답 직렬화
+    // ============================================
+
+    function serializeAuthenticationCredential(credential) {
+      const response = credential.response;
+
+      return {
+        id: credential.id,
+
+        rawId: bufferToBase64url(
+          credential.rawId
+        ),
+
+        type: credential.type,
+
+        response: {
+          authenticatorData: bufferToBase64url(
+            response.authenticatorData
+          ),
+
+          clientDataJSON: bufferToBase64url(
+            response.clientDataJSON
+          ),
+
+          signature: bufferToBase64url(
+            response.signature
+          ),
+
+          userHandle: response.userHandle
+            ? bufferToBase64url(response.userHandle)
+            : null,
+        },
+
+        clientExtensionResults:
+          credential.getClientExtensionResults?.() || {},
+      };
+    }
+
+
+    // ============================================
+    // 7. API 공통 요청 함수
+    // ============================================
 
     async function apiRequest(path, options = {}) {
-      if (!currentSession?.access_token) throw new Error('로그인이 필요합니다.');
-      const deviceId = getDeviceId();
+
+      if (!currentSession?.access_token) {
+        throw new Error('로그인이 필요합니다.');
+      }
+
+      const headers = {
+        'Content-Type': 'application/json',
+
+        Authorization:
+          `Bearer ${currentSession.access_token}`,
+
+        ...(options.headers || {}),
+      };
+
+      if (deviceProof) {
+        headers['X-Device-Proof'] = deviceProof;
+      }
+
       const response = await fetch(path, {
         ...options,
+
         cache: 'no-store',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${currentSession.access_token}`,
-          'X-Device-ID': deviceId,
-          ...(options.headers || {}),
-        },
+
+        headers,
       });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.error || `요청 실패 (HTTP ${response.status})`);
+
+      const payload = await response.json().catch(
+        () => ({})
+      );
+
+      if (!response.ok) {
+        throw new Error(
+          payload.error || `요청 실패 (HTTP ${response.status})`
+        );
+      }
+
       return payload;
     }
 
-    async function refreshApprovalStatus() {
-      if (!currentSession) return;
-      const accessToken = currentSession.access_token;
+
+    // ============================================
+    // 8. 기기 인증 시작
+    // ============================================
+
+    async function beginDeviceVerification(
+      forceRegistration = false
+    ) {
+
+      if (!currentSession) {
+        throw new Error('로그인이 필요합니다.');
+      }
+
+      if (!window.isSecureContext) {
+        throw new Error(
+          '기기 보안 인증은 HTTPS 환경에서 실행해야 합니다.'
+        );
+      }
+
+      if (
+        !navigator.credentials ||
+        !window.PublicKeyCredential
+      ) {
+        throw new Error(
+          '현재 브라우저는 WebAuthn을 지원하지 않습니다.'
+        );
+      }
+
       clearTimeout(approvalPollTimer);
-      try {
-        const result = await apiRequest('/api/device-approval');
-        if (currentSession?.access_token !== accessToken) return;
-        if (!['not_requested', 'pending', 'approved', 'denied'].includes(result.status)) {
-          throw new Error('기기 승인 응답 형식이 올바르지 않습니다.');
+
+      deviceStatus.textContent =
+        '서버에서 기기 인증 정보를 확인하고 있습니다.';
+
+      // 새 기기 등록 또는 기존 기기 인증
+      const endpoint = forceRegistration
+        ? '/api/device-approval?action=register-options'
+        : '/api/device-approval?action=begin';
+
+      const flow = await apiRequest(endpoint);
+
+      let result;
+
+
+      // ------------------------------------------
+      // 8-1. 새로운 기기 등록
+      // ------------------------------------------
+
+      if (flow.mode === 'register') {
+
+        deviceStatus.textContent =
+          '새 기기의 보안 인증을 등록하고 있습니다.';
+
+        const deviceId = createDeviceId();
+
+        const publicKey =
+          prepareRegistrationOptions(flow.options);
+
+        const credential = await navigator.credentials.create({
+          publicKey,
+        });
+
+        if (!credential) {
+          throw new Error(
+            '기기 등록이 취소되었습니다.'
+          );
         }
 
-        const messages = {
-          not_requested: '이 기기는 아직 승인 요청을 보내지 않았습니다.',
-          pending: '기기 승인 대기 중입니다. 운영 관리자가 서버에서 승인해야 합니다.',
-          approved: '기기 승인이 완료되었습니다.',
-          denied: '기기 승인이 거부되었습니다. 운영 관리자에게 문의해 주세요.',
-        };
-        deviceStatus.textContent = messages[result.status];
-        requestDeviceApproval.hidden = result.status !== 'not_requested';
-        refreshDeviceApproval.hidden = result.status !== 'pending';
-        workspace.hidden = result.status !== 'approved';
+        const response =
+          serializeRegistrationCredential(credential);
 
-        if (result.status === 'approved') {
-          try { await loadNotes(); }
-          catch (error) {
-            const item = document.createElement('li');
-            item.textContent = error.message;
-            notesList.replaceChildren(item);
+        result = await apiRequest(
+          '/api/device-approval',
+          {
+            method: 'POST',
+
+            body: JSON.stringify({
+              action: 'verify-registration',
+
+              deviceId,
+
+              response,
+            }),
           }
-        } else if (result.status === 'pending') {
-          approvalPollTimer = setTimeout(refreshApprovalStatus, 10000);
-        } else {
-          notesList.replaceChildren();
+        );
+
+      }
+
+
+      // ------------------------------------------
+      // 8-2. 기존 등록 기기 인증
+      // ------------------------------------------
+
+      else if (flow.mode === 'authenticate') {
+
+        deviceStatus.textContent =
+          '등록된 기기의 개인키 소유 여부를 확인하고 있습니다.';
+
+        const publicKey =
+          prepareAuthenticationOptions(flow.options);
+
+        const credential = await navigator.credentials.get({
+          publicKey,
+        });
+
+        if (!credential) {
+          throw new Error(
+            '기기 인증이 취소되었습니다.'
+          );
         }
-      } catch (error) {
-        if (currentSession?.access_token !== accessToken) return;
-        workspace.hidden = true;
-        requestDeviceApproval.hidden = true;
-        refreshDeviceApproval.hidden = false;
-        deviceStatus.textContent = `승인 상태를 확인하지 못했습니다: ${error.message}`;
+
+        const response =
+          serializeAuthenticationCredential(credential);
+
+        result = await apiRequest(
+          '/api/device-approval',
+          {
+            method: 'POST',
+
+            body: JSON.stringify({
+              action: 'verify-authentication',
+
+              response,
+            }),
+          }
+        );
+
+      }
+
+      else {
+        throw new Error(
+          '지원하지 않는 기기 인증 방식입니다.'
+        );
+      }
+
+
+      // ------------------------------------------
+      // 8-3. 서버 인증 결과 확인
+      // ------------------------------------------
+
+      if (
+        !result ||
+        result.verified !== true ||
+        !result.deviceProof
+      ) {
+        throw new Error(
+          '기기 보안 인증 결과를 확인하지 못했습니다.'
+        );
+      }
+
+      // 서버가 발급한 증명 토큰을 메모리에 보관
+      deviceProof = result.deviceProof;
+
+      await applyDeviceStatus(result.status);
+    }
+
+
+    // ============================================
+    // 9. 기기 승인 상태 적용
+    // ============================================
+
+    async function applyDeviceStatus(deviceState) {
+
+      const messages = {
+
+        pending:
+          '기기 등록과 보안 인증이 완료되었습니다. 운영 관리자의 승인을 기다리고 있습니다.',
+
+        approved:
+          '기기 보안 인증 및 서버 승인이 완료되었습니다.',
+
+        denied:
+          '기기 승인이 거부되었습니다. 운영 관리자에게 문의해 주세요.',
+      };
+
+      if (!messages[deviceState]) {
+        throw new Error(
+          '올바르지 않은 기기 승인 상태입니다.'
+        );
+      }
+
+      clearTimeout(approvalPollTimer);
+
+      deviceStatus.textContent = messages[deviceState];
+
+      // 대기 중에는 승인 재확인 버튼 표시
+      refreshDeviceApproval.hidden =
+        deviceState !== 'pending';
+
+      // 승인된 기기만 자료실 표시
+      workspace.hidden =
+        deviceState !== 'approved';
+
+      // 대기 및 승인 상태에서는 신규 요청 버튼 숨김
+      requestDeviceApproval.hidden =
+        ['pending', 'approved', 'denied'].includes(deviceState);
+
+      // 로그인된 사용자는 다른 기기 등록 가능
+      registerNewDeviceButton.hidden = false;
+
+
+      if (deviceState === 'approved') {
+
+        try {
+          await loadNotes();
+        }
+
+        catch (error) {
+
+          const item = document.createElement('li');
+
+          item.textContent = error.message;
+
+          notesList.replaceChildren(item);
+        }
+
+      }
+
+      else {
+
+        // 승인되지 않은 기기에는 메모를 표시하지 않는다.
+        notesList.replaceChildren();
+
+        resetEditor();
+      }
+
+
+      // 관리자의 승인을 주기적으로 확인
+      if (deviceState === 'pending') {
+
+        approvalPollTimer = setTimeout(
+          refreshApprovalStatus,
+          10000
+        );
+
       }
     }
 
+
+    // ============================================
+    // 10. 승인 상태 재확인
+    // ============================================
+
+    async function refreshApprovalStatus() {
+
+      if (!currentSession) return;
+
+      clearTimeout(approvalPollTimer);
+
+      if (!deviceProof) {
+
+        workspace.hidden = true;
+
+        requestDeviceApproval.hidden = false;
+
+        refreshDeviceApproval.hidden = true;
+
+        deviceStatus.textContent =
+          '기기 보안 인증을 다시 진행해 주세요.';
+
+        return;
+      }
+
+      const accessToken =
+        currentSession.access_token;
+
+      try {
+
+        const result = await apiRequest(
+          '/api/device-approval?action=status'
+        );
+
+        if (
+          currentSession?.access_token !== accessToken
+        ) {
+          return;
+        }
+
+        await applyDeviceStatus(result.status);
+
+      }
+
+      catch (error) {
+
+        if (
+          currentSession?.access_token !== accessToken
+        ) {
+          return;
+        }
+
+        deviceProof = null;
+
+        workspace.hidden = true;
+
+        notesList.replaceChildren();
+
+        requestDeviceApproval.hidden = false;
+
+        refreshDeviceApproval.hidden = true;
+
+        deviceStatus.textContent =
+          `기기 인증이 만료되었거나 상태를 확인하지 못했습니다: ${error.message}`;
+      }
+    }
+
+
+    // ============================================
+    // 11. 메모 편집 초기화
+    // ============================================
+
     function resetEditor() {
+
       editingId = null;
+
       noteForm.reset();
-      document.querySelector('#editor-heading').textContent = '메모 추가';
+
+      document.querySelector(
+        '#editor-heading'
+      ).textContent = '메모 추가';
+
       saveNote.textContent = '메모 추가';
+
       cancelEdit.hidden = true;
     }
 
+
+    // ============================================
+    // 12. 메모 목록 렌더링
+    // ============================================
+
     function renderNotes(notes) {
+
       if (!notes.length) {
+
         const empty = document.createElement('li');
-        empty.textContent = '아직 등록한 메모가 없습니다.';
+
+        empty.textContent =
+          '아직 등록한 메모가 없습니다.';
+
         notesList.replaceChildren(empty);
+
         return;
       }
-      notesList.replaceChildren(...notes.map(note => {
-        const item = document.createElement('li');
-        const title = document.createElement('strong');
-        const body = document.createElement('span');
-        const actions = document.createElement('div');
-        const edit = document.createElement('button');
-        const remove = document.createElement('button');
-        title.textContent = note.title;
-        body.textContent = note.body;
-        actions.className = 'actions';
-        edit.type = remove.type = 'button';
-        edit.textContent = '수정';
-        remove.textContent = '삭제';
-        remove.className = 'danger';
-        edit.addEventListener('click', async () => {
-          try {
-            const fullNote = await apiRequest(`/api/notes/${encodeURIComponent(note.id)}`);
-            editingId = fullNote.id;
-            noteTitle.value = fullNote.title;
-            noteBody.value = fullNote.body;
-            document.querySelector('#editor-heading').textContent = '메모 수정';
-            saveNote.textContent = '수정 저장';
-            cancelEdit.hidden = false;
-            noteTitle.focus();
-          } catch (error) { showNoteMessage(error.message); }
-        });
-        remove.addEventListener('click', async () => {
-          if (!confirm('이 메모를 삭제할까요?')) return;
-          remove.disabled = true;
-          try {
-            await apiRequest(`/api/notes/${encodeURIComponent(note.id)}`, { method: 'DELETE' });
-            showNoteMessage('메모를 삭제했습니다.');
-            if (editingId === note.id) resetEditor();
-            await loadNotes();
-          } catch (error) { showNoteMessage(error.message); remove.disabled = false; }
-        });
-        actions.append(edit, remove);
-        item.append(title, body, actions);
-        return item;
-      }));
+
+      notesList.replaceChildren(
+        ...notes.map(note => {
+
+          const item = document.createElement('li');
+
+          const title = document.createElement('strong');
+
+          const body = document.createElement('span');
+
+          const actions = document.createElement('div');
+
+          const edit = document.createElement('button');
+
+          const remove = document.createElement('button');
+
+
+          title.textContent = note.title;
+
+          body.textContent = note.body;
+
+          actions.className = 'actions';
+
+          edit.type = 'button';
+
+          remove.type = 'button';
+
+          edit.textContent = '수정';
+
+          remove.textContent = '삭제';
+
+          remove.className = 'danger';
+
+
+          // 메모 수정
+          edit.addEventListener(
+            'click',
+            async () => {
+
+              try {
+
+                const fullNote = await apiRequest(
+                  `/api/notes/${encodeURIComponent(note.id)}`
+                );
+
+                editingId = fullNote.id;
+
+                noteTitle.value = fullNote.title;
+
+                noteBody.value = fullNote.body;
+
+                document.querySelector(
+                  '#editor-heading'
+                ).textContent = '메모 수정';
+
+                saveNote.textContent = '수정 저장';
+
+                cancelEdit.hidden = false;
+
+                noteTitle.focus();
+
+              }
+
+              catch (error) {
+
+                showNoteMessage(error.message);
+              }
+            }
+          );
+
+
+          // 메모 삭제
+          remove.addEventListener(
+            'click',
+            async () => {
+
+              if (!confirm('이 메모를 삭제할까요?')) {
+                return;
+              }
+
+              remove.disabled = true;
+
+              try {
+
+                await apiRequest(
+                  `/api/notes/${encodeURIComponent(note.id)}`,
+                  {
+                    method: 'DELETE',
+                  }
+                );
+
+                showNoteMessage(
+                  '메모를 삭제했습니다.'
+                );
+
+                if (editingId === note.id) {
+                  resetEditor();
+                }
+
+                await loadNotes();
+
+              }
+
+              catch (error) {
+
+                showNoteMessage(error.message);
+
+                remove.disabled = false;
+              }
+            }
+          );
+
+
+          actions.append(edit, remove);
+
+          item.append(title, body, actions);
+
+          return item;
+        })
+      );
     }
 
+
+    // ============================================
+    // 13. 메모 목록 불러오기
+    // ============================================
+
     async function loadNotes() {
-      if (!currentSession) return;
-      const result = await apiRequest('/api/notes');
-      if (!Array.isArray(result.notes)) throw new Error('자료 응답 형식이 올바르지 않습니다.');
+
+      if (!currentSession || !deviceProof) {
+        throw new Error(
+          '승인된 기기의 인증이 필요합니다.'
+        );
+      }
+
+      const result = await apiRequest(
+        '/api/notes'
+      );
+
+      if (!Array.isArray(result.notes)) {
+
+        throw new Error(
+          '자료 응답 형식이 올바르지 않습니다.'
+        );
+      }
+
       renderNotes(result.notes);
     }
 
+
+    // ============================================
+    // 14. 로그인 화면 상태 적용
+    // ============================================
+
     async function renderSession(session) {
+
       clearTimeout(approvalPollTimer);
+
+      const previousUserId =
+        currentSession?.user?.id;
+
+      const nextUserId =
+        session?.user?.id;
+
+      const signedIn = Boolean(
+        session?.user &&
+        session?.access_token
+      );
+
+      // 다른 계정으로 변경되거나 로그아웃하면
+      // 이전 계정의 기기 증명을 폐기
+      if (
+        !signedIn ||
+        previousUserId !== nextUserId
+      ) {
+        deviceProof = null;
+      }
+
       currentSession = session;
-      const signedIn = Boolean(session?.user && session?.access_token);
-      status.textContent = signedIn ? '로그인되었습니다.' : '로그인되지 않았습니다.';
+
+      status.textContent = signedIn
+        ? '로그인되었습니다.'
+        : '로그인되지 않았습니다.';
+
       form.hidden = signedIn;
+
       logoutButton.hidden = !signedIn;
+
       accountInfo.hidden = !signedIn;
+
       deviceApproval.hidden = !signedIn;
+
       workspace.hidden = true;
-      accountEmail.textContent = signedIn ? session.user.email || '이메일 정보 없음' : '';
+
+      accountEmail.textContent = signedIn
+        ? session.user.email || '이메일 정보 없음'
+        : '';
+
+
       if (!signedIn) {
+
         resetEditor();
+
         notesList.replaceChildren();
+
         requestDeviceApproval.hidden = true;
+
         refreshDeviceApproval.hidden = true;
+
+        registerNewDeviceButton.hidden = true;
+
+        deviceStatus.textContent =
+          '로그인 후 기기 인증을 진행해 주세요.';
+
         return;
       }
-      await refreshApprovalStatus();
+
+
+      // 기존 메모 인증 기능과 별개로
+      // WebAuthn 기기 인증을 먼저 요구
+      if (deviceProof) {
+
+        await refreshApprovalStatus();
+
+      }
+
+      else {
+
+        workspace.hidden = true;
+
+        requestDeviceApproval.hidden = false;
+
+        refreshDeviceApproval.hidden = true;
+
+        registerNewDeviceButton.hidden = false;
+
+        deviceStatus.textContent =
+          '기기 보안 인증을 진행해 주세요.';
+
+      }
     }
+
+
+    // ============================================
+    // 15. 앱 설치 상태 표시
+    // ============================================
+
+    function updateAppIndicators() {
+
+      connectionStatus.textContent =
+        navigator.onLine
+          ? '온라인 상태입니다.'
+          : '오프라인 상태입니다. 서버 자료 조회에는 인터넷 연결이 필요합니다.';
+
+
+      const installed =
+        window.matchMedia(
+          '(display-mode: standalone)'
+        ).matches ||
+        window.navigator.standalone === true;
+
+
+      installStatus.textContent =
+        installed
+          ? '설치된 앱 환경에서 실행 중입니다. 기기 승인은 별도로 확인합니다.'
+          : '현재 브라우저에서 실행 중입니다. 앱 설치 여부는 기기 승인과 관계없습니다.';
+    }
+
+
+    window.addEventListener(
+      'online',
+      updateAppIndicators
+    );
+
+    window.addEventListener(
+      'offline',
+      updateAppIndicators
+    );
+
+    window.addEventListener(
+      'appinstalled',
+      updateAppIndicators
+    );
+
+
+    // 설치 이벤트
+    window.addEventListener(
+      'beforeinstallprompt',
+      event => {
+
+        event.preventDefault();
+
+        deferredInstallPrompt = event;
+
+        installButton.hidden = false;
+      }
+    );
+
+
+    installButton.addEventListener(
+      'click',
+      async () => {
+
+        if (!deferredInstallPrompt) return;
+
+        try {
+
+          await deferredInstallPrompt.prompt();
+
+          const choice =
+            await deferredInstallPrompt.userChoice;
+
+          if (choice.outcome === 'accepted') {
+            installButton.hidden = true;
+          }
+
+        }
+
+        finally {
+
+          deferredInstallPrompt = null;
+
+          updateAppIndicators();
+        }
+      }
+    );
+
+
+    updateAppIndicators();
+
+
+    // ============================================
+    // 16. Supabase 로그인 초기화
+    // ============================================
 
     try {
-      const configResponse = await fetch('/supabase-config.json', { cache: 'no-store' });
-      if (!configResponse.ok) throw new Error('Supabase 공개 설정 파일을 읽지 못했습니다.');
-      const config = await configResponse.json();
-      if (!config.url || !config.publishableKey) throw new Error('Supabase Project URL 또는 Publishable Key 설정이 없습니다.');
-      const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/+esm');
-      supabase = createClient(config.url, config.publishableKey);
-      supabase.auth.onAuthStateChange((_event, session) => {
-        if (rendering) return;
-        rendering = true;
-        queueMicrotask(async () => { try { await renderSession(session); } finally { rendering = false; } });
-      });
-      const { data, error } = await supabase.auth.getSession();
+
+      const configResponse = await fetch(
+        '/supabase-config.json',
+        {
+          cache: 'no-store',
+        }
+      );
+
+      if (!configResponse.ok) {
+
+        throw new Error(
+          'Supabase 공개 설정 파일을 읽지 못했습니다.'
+        );
+      }
+
+      const config =
+        await configResponse.json();
+
+      if (
+        !config.url ||
+        !config.publishableKey
+      ) {
+
+        throw new Error(
+          'Supabase Project URL 또는 Publishable Key 설정이 없습니다.'
+        );
+      }
+
+      const {
+        createClient,
+      } = await import(
+        'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/+esm'
+      );
+
+      supabase = createClient(
+        config.url,
+        config.publishableKey
+      );
+
+
+      // 세션 변경 이벤트
+      supabase.auth.onAuthStateChange(
+        (_event, session) => {
+
+          if (rendering) return;
+
+          rendering = true;
+
+          queueMicrotask(
+            async () => {
+
+              try {
+
+                await renderSession(session);
+
+              }
+
+              finally {
+
+                rendering = false;
+              }
+            }
+          );
+        }
+      );
+
+
+      // 기존 로그인 세션 확인
+      const {
+        data,
+        error,
+      } = await supabase.auth.getSession();
+
       if (error) throw error;
+
       await renderSession(data.session);
 
-      form.addEventListener('submit', async event => {
-        event.preventDefault();
-        authMessage.textContent = '';
-        loginButton.disabled = true;
-        const values = new FormData(form);
-        try {
-          const { data: signedIn, error: signInError } = await supabase.auth.signInWithPassword({
-            email: String(values.get('email')).trim(),
-            password: String(values.get('password')),
-          });
-          if (signInError) throw signInError;
-          form.reset();
-          await renderSession(signedIn.session);
-        } catch (error) {
-          authMessage.textContent = error?.message || '로그인 요청에 실패했습니다.';
-        } finally { loginButton.disabled = false; }
-      });
 
-      logoutButton.addEventListener('click', async () => {
-        authMessage.textContent = '';
-        logoutButton.disabled = true;
-        try {
-          const { error } = await supabase.auth.signOut();
-          if (error) throw error;
-          await renderSession(null);
-        } catch (error) { authMessage.textContent = error?.message || '로그아웃에 실패했습니다.'; }
-        finally { logoutButton.disabled = false; }
-      });
+      // ==========================================
+      // 17. 로그인
+      // ==========================================
 
-      requestDeviceApproval.addEventListener('click', async () => {
-        requestDeviceApproval.disabled = true;
-        try {
-          await apiRequest('/api/device-approval', { method: 'POST' });
-          await refreshApprovalStatus();
-        } catch (error) {
-          deviceStatus.textContent = `승인 요청을 보내지 못했습니다: ${error.message}`;
-        } finally { requestDeviceApproval.disabled = false; }
-      });
+      form.addEventListener(
+        'submit',
+        async event => {
 
-      refreshDeviceApproval.addEventListener('click', refreshApprovalStatus);
+          event.preventDefault();
 
-      noteForm.addEventListener('submit', async event => {
-        event.preventDefault();
-        saveNote.disabled = true;
-        showNoteMessage('저장 중입니다.');
-        try {
-          const payload = { title: noteTitle.value.trim(), body: noteBody.value.trim() };
-          if (editingId) {
-            await apiRequest(`/api/notes/${encodeURIComponent(editingId)}`, { method: 'PUT', body: JSON.stringify(payload) });
-            showNoteMessage('메모를 수정했습니다.');
-          } else {
-            await apiRequest('/api/notes', { method: 'POST', body: JSON.stringify(payload) });
-            showNoteMessage('메모를 추가했습니다.');
+          authMessage.textContent = '';
+
+          loginButton.disabled = true;
+
+          const values = new FormData(form);
+
+          try {
+
+            const {
+              data: signedIn,
+              error: signInError,
+            } = await supabase.auth.signInWithPassword({
+
+              email: String(
+                values.get('email')
+              ).trim(),
+
+              password: String(
+                values.get('password')
+              ),
+
+            });
+
+            if (signInError) throw signInError;
+
+            form.reset();
+
+            await renderSession(
+              signedIn.session
+            );
+
           }
-          resetEditor();
-          await loadNotes();
-        } catch (error) { showNoteMessage(error.message); }
-        finally { saveNote.disabled = false; }
-      });
-      cancelEdit.addEventListener('click', resetEditor);
-    } catch (error) {
-      form.hidden = true;
-      logoutButton.hidden = true;
-      workspace.hidden = true;
-      status.textContent = '로그인 기능을 사용할 수 없습니다.';
-      authMessage.textContent = error?.message || '설정을 확인해 주세요.';
+
+          catch (error) {
+
+            authMessage.textContent =
+              error?.message ||
+              '로그인 요청에 실패했습니다.';
+          }
+
+          finally {
+
+            loginButton.disabled = false;
+          }
+        }
+      );
+
+
+      // ==========================================
+      // 18. 로그아웃
+      // ==========================================
+
+      logoutButton.addEventListener(
+        'click',
+        async () => {
+
+          authMessage.textContent = '';
+
+          logoutButton.disabled = true;
+
+          try {
+
+            const {
+              error,
+            } = await supabase.auth.signOut();
+
+            if (error) throw error;
+
+            deviceProof = null;
+
+            await renderSession(null);
+
+          }
+
+          catch (error) {
+
+            authMessage.textContent =
+              error?.message ||
+              '로그아웃에 실패했습니다.';
+          }
+
+          finally {
+
+            logoutButton.disabled = false;
+          }
+        }
+      );
+
+
+      // ==========================================
+      // 19. 기존 기기 인증 및 승인 요청
+      // ==========================================
+
+      requestDeviceApproval.addEventListener(
+        'click',
+        async () => {
+
+          requestDeviceApproval.disabled = true;
+
+          try {
+
+            await beginDeviceVerification(false);
+
+          }
+
+          catch (error) {
+
+            deviceStatus.textContent =
+              `기기 인증 실패: ${error.message}`;
+
+            workspace.hidden = true;
+          }
+
+          finally {
+
+            requestDeviceApproval.disabled = false;
+          }
+        }
+      );
+
+
+      // ==========================================
+      // 20. 다른 기기 등록
+      // ==========================================
+
+      registerNewDeviceButton.addEventListener(
+        'click',
+        async () => {
+
+          registerNewDeviceButton.disabled = true;
+
+          try {
+
+            await beginDeviceVerification(true);
+
+          }
+
+          catch (error) {
+
+            deviceStatus.textContent =
+              `새 기기 등록 실패: ${error.message}`;
+          }
+
+          finally {
+
+            registerNewDeviceButton.disabled = false;
+          }
+        }
+      );
+
+
+      // ==========================================
+      // 21. 승인 상태 다시 확인
+      // ==========================================
+
+      refreshDeviceApproval.addEventListener(
+        'click',
+        refreshApprovalStatus
+      );
+
+
+      // ==========================================
+      // 22. 메모 추가 및 수정
+      // ==========================================
+
+      noteForm.addEventListener(
+        'submit',
+        async event => {
+
+          event.preventDefault();
+
+          saveNote.disabled = true;
+
+          showNoteMessage('저장 중입니다.');
+
+          try {
+
+            const payload = {
+
+              title: noteTitle.value.trim(),
+
+              body: noteBody.value.trim(),
+
+            };
+
+
+            if (editingId) {
+
+              await apiRequest(
+                `/api/notes/${encodeURIComponent(editingId)}`,
+                {
+                  method: 'PUT',
+
+                  body: JSON.stringify(payload),
+                }
+              );
+
+              showNoteMessage(
+                '메모를 수정했습니다.'
+              );
+
+            }
+
+            else {
+
+              await apiRequest(
+                '/api/notes',
+                {
+                  method: 'POST',
+
+                  body: JSON.stringify(payload),
+                }
+              );
+
+              showNoteMessage(
+                '메모를 추가했습니다.'
+              );
+            }
+
+
+            resetEditor();
+
+            await loadNotes();
+
+          }
+
+          catch (error) {
+
+            showNoteMessage(
+              error.message
+            );
+          }
+
+          finally {
+
+            saveNote.disabled = false;
+          }
+        }
+      );
+
+
+      // ==========================================
+      // 23. 메모 수정 취소
+      // ==========================================
+
+      cancelEdit.addEventListener(
+        'click',
+        resetEditor
+      );
+
+
     }
+
+    // ============================================
+    // 24. 초기화 오류 처리
+    // ============================================
+
+    catch (error) {
+
+      form.hidden = true;
+
+      logoutButton.hidden = true;
+
+      workspace.hidden = true;
+
+      status.textContent =
+        '로그인 기능을 사용할 수 없습니다.';
+
+      authMessage.textContent =
+        error?.message ||
+        '설정을 확인해 주세요.';
+    }
+
   </script>
 </body>
 </html>
