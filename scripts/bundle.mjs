@@ -36,8 +36,8 @@ try {
     if (error.message?.startsWith('origin 주소가') || error.message?.startsWith('GitHub HTTPS')) throw error;
     fail('GitHub HTTPS 저장소 주소를 origin으로 등록해 주세요.');
   }
-  const changedFiles = git('diff', '--name-only', 'e81f8e9..HEAD', '--', '.', ':!bundle-notes.json')
-    .split(/\r?\n/u).filter(Boolean).sort();
+  const changedFiles = git('diff-tree', '--no-commit-id', '--name-only', '-r', 'HEAD')
+    .split(/\r?\n/u).filter((file) => file && file !== 'bundle-notes.json').sort();
   if (!changedFiles.length) fail('마지막 커밋에 바뀐 파일이 없습니다.');
   const config = fromCommit('aleph.config.json');
   if (normalizedRepo(config.repoUrl) !== repoUrl) {
