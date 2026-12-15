@@ -196,3 +196,56 @@ npm.cmd run policy:restore:test
 
 Supabase SQL Editor에서 supabase/device-approvals.sql을
 실행한 후 실제 운영 환경에서 등록·승인·자료 조회를 확인한다.
+
+## 12단계: 탈환 작전실 설치·실행·중지·복구
+
+### 검사한 커밋
+- 검사 기준 커밋 SHA: fae0dea (src/attack-check.mjs에 alephEvidence 점검 꼬리표를 붙인 커밋)
+- 이 문서는 그 다음 커밋에서 추가했으며, 아래 설명은 fae0dea 기준입니다.
+
+### 출처 구분
+제공된 것 (학생이 만들지 않음)
+- ALEPH SDP 엔진: 운영 엔진, 판정 요청·응답 계약(docs/DECIDER_REQUEST.md, docs/DETECT_EVENTS.md), 심판, 방어전 시작 틀
+- 제출 묶음 생성 틀(scripts/bundle.mjs의 기본 구조)과 시작 틀의 빌드 스크립트
+
+학생이 만든 것
+- 학생 판정기: src/decider.mjs
+- 탐지 규칙: src/detect.mjs
+- 접속 앱: public/index.html, public/manifest.webmanifest (WebAuthn 기기 승인 화면)
+- 자료실: api/notes.js, api/notes/[id].js, api/my/notes/[id]/restore.js 와 Supabase 로그인 연동
+- 기기 승인 API: api/device-approval.js, api/admin-device-approval.js, api/_lib/auth.js
+- 탈환 작전실: public/operations.html, public/operations.js, api/admin-recovery-dashboard.js
+- 점검 스크립트: src/attack-check.mjs
+
+ALEPH SDP 엔진의 판정은 학생 코드의 결과와 별개이며, 이 문서의 학생 점검 결과를 엔진 판정으로 쓰지 않습니다.
+### 설치
+1. Node.js 22 이상, Git을 설치합니다.
+2. 저장소를 받습니다: `git clone https://github.com/ji0511/choi-bujang-secret-vault.git`
+3. 폴더에서 `npm install`을 실행합니다.
+4. 기기 승인에 필요한 환경변수(DEVICE_SESSION_SECRET, WEBAUTHN_ORIGIN, WEBAUTHN_RP_ID)와 Supabase 설정은 Vercel 환경변수에 넣습니다. 값은 저장소에 올리지 않습니다.
+5. supabase/device-approvals.sql을 Supabase SQL Editor에서 한 번 실행합니다.
+
+### 실행
+- 로컬 빌드 확인: `npm run build -- --local`
+- 판정기 가상 시험: `npm run decider:test`
+- 탐지 가상 시험: `npm run detect:test`
+- 운영 배포: GitHub main에 push하면 Vercel이 배포합니다. 배포가 검사한 커밋과 같은지 Vercel Deployments에서 확인합니다.
+- 제출 묶음: 변경을 모두 커밋한 뒤 `npm run bundle`을 실행하면 artifacts/submission.json이 만들어집니다.
+### 중지
+- 로컬 실행은 Ctrl+C로 멈춥니다. 상시 실행되는 별도 서버나 접속 프로그램은 없습니다.
+- 기기 접근 중지: 관리자 승인 화면에서 승인된 기기를 회수(승인 취소)합니다. 브라우저 로그아웃은 기기 승인 회수와 다릅니다.
+
+### 복구
+- 자료 복구: 위 10단계 절의 개인 백업 복구 절차를 따릅니다. 먼저 백업 사본을 검증한 뒤 복구 경로로 본인 메모만 복구합니다.
+- 배포 복구: 이전에 정상이던 커밋의 내용을 새 커밋으로 되돌려(git revert) push합니다. 데이터베이스를 초기화하지 않습니다.
+
+### 실제 확인한 것과 미실행
+| 항목 | 상태 |
+|---|---|
+| 판정기·탐지·기기 승인·패키지 로컬 시험 | 실행함 (가상 시험이며 운영 엔진 판정이 아님) |
+| 로컬 빌드 npm run build -- --local | 실행함 |
+| npm run bundle | 실행함, 제출 묶음 생성 |
+| 비로그인 GET 4건(src/attack-check.mjs) | 배포 주소로 실제 요청을 보내 받은 HTTP 상태를 제출 기록에 남김 |
+| 비로그인 POST 생성 점검 | 미실행 (심판 환경에서 쓰기 요청 불가) |
+| 41종 공격 시험 전체 | 미실행, 통과로 기록하지 않음 |
+| 접속 회수 집행, 탐지 사건 실기록 | 연결 전이라 미연결로 표시 |
