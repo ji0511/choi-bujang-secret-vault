@@ -1,4 +1,3 @@
-
 import { requireStudent } from './_lib/auth.js';
 
 function isUuid(value) {
@@ -10,11 +9,14 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
   if (!['GET', 'POST'].includes(req.method)) {
-    return res.status(405).json({ error: '허용되지 않은 요청입니다.' });
+    return res.status(405).json({
+      error: '허용되지 않은 요청입니다.',
+    });
   }
 
   try {
     const auth = await requireStudent(req, res);
+
     if (!auth) return;
 
     const adminUserId = process.env.ADMIN_USER_ID;
@@ -32,7 +34,9 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'GET' && req.query?.action === 'check') {
-      return res.status(200).json({ isAdmin: true });
+      return res.status(200).json({
+        isAdmin: true,
+      });
     }
 
     if (req.method === 'GET') {
@@ -42,9 +46,7 @@ export default async function handler(req, res) {
           id,
           owner_id,
           device_id,
-          status,
-          credential_id,
-          credential_public_key
+          status
         `)
         .eq('status', 'pending');
 
@@ -65,7 +67,9 @@ export default async function handler(req, res) {
 
     const { data, error } = await auth.supabase
       .from('device_approvals')
-      .update({ status: 'approved' })
+      .update({
+        status: 'approved',
+      })
       .eq('id', deviceApprovalId)
       .eq('status', 'pending')
       .not('credential_id', 'is', null)

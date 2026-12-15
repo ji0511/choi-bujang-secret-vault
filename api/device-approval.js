@@ -1,4 +1,3 @@
-
 import {
   generateRegistrationOptions,
   verifyRegistrationResponse,
@@ -12,6 +11,8 @@ import {
   isDeviceId,
   readDeviceProof,
   requireStudent,
+  setDeviceProofCookie,
+  clearDeviceProofCookie,
 } from './_lib/auth.js';
 
 function getWebAuthnConfig() {
@@ -113,7 +114,8 @@ async function getRegisteredDevices(supabase, userId) {
     .select(`
       device_id,
       credential_id,
-      transports
+      transports,
+      status
     `)
     .eq('owner_id', userId)
     .not('credential_id', 'is', null)
@@ -182,10 +184,23 @@ async function createAuthenticationOptions(auth) {
     };
   }
 
+  // 승인 대기 기기도 본인 인증기를 다시 확인할 수 있다.
+  // 실제 자료 API는 requireApprovedDevice()에서 승인 상태를 별도로 검사한다.
+  const authenticatableDevices = devices.filter(
+    device => ['pending', 'approved'].includes(device.status),
+  );
+
+  if (!authenticatableDevices.length) {
+    return {
+      mode: 'denied',
+      status: 'denied',
+    };
+  }
+
   const options = await generateAuthenticationOptions({
     rpID,
 
-    allowCredentials: devices.map(device => ({
+    allowCredentials: authenticatableDevices.map(device => ({
       id: device.credential_id,
       transports: device.transports || [],
     })),
@@ -285,7 +300,6 @@ async function verifyDeviceRegistration(
     });
   }
 
-
   const registrationData = {
     credential_id: credential.id,
     credential_public_key: credentialPublicKey,
@@ -295,7 +309,7 @@ async function verifyDeviceRegistration(
   };
 
   if (existing) {
-    // ?��? ?�상 ?�록??기기??중복 ?�록?��? ?�는??
+    // 이미 인증 정보가 등록된 기기는 중복 등록하지 않는다.
     if (
       existing.credential_id &&
       existing.credential_public_key
@@ -305,7 +319,7 @@ async function verifyDeviceRegistration(
       });
     }
 
-    // ?�증 ?�보가 ?�락??기존 기기???�등�????�승?�한??
+    // 인증 정보가 누락된 기존 행에 등록 정보를 복구한다.
     const { data: updated, error: updateError } =
       await auth.supabase
         .from('device_approvals')
@@ -346,16 +360,16 @@ async function verifyDeviceRegistration(
     }
   }
 
-
   const deviceProof = await createDeviceProof(
     auth.userId,
     deviceId,
   );
 
+  setDeviceProofCookie(res, deviceProof);
+
   return res.status(202).json({
     verified: true,
     status: 'pending',
-    deviceProof,
   });
 }
 
@@ -414,6 +428,12 @@ async function verifyDeviceAuthentication(
   if (!device || !device.credential_public_key) {
     return res.status(403).json({
       error: 'Unknown device credential',
+    });
+  }
+
+  if (!['pending', 'approved'].includes(device.status)) {
+    return res.status(403).json({
+      error: 'Device is not eligible for authentication',
     });
   }
 
@@ -487,10 +507,11 @@ async function verifyDeviceAuthentication(
     device.device_id,
   );
 
+  setDeviceProofCookie(res, deviceProof);
+
   return res.status(200).json({
     verified: true,
     status: device.status,
-    deviceProof,
   });
 }
 
@@ -498,6 +519,8 @@ async function getDeviceStatus(req, res, auth) {
   const proof = await readDeviceProof(req, auth.userId);
 
   if (!proof) {
+    clearDeviceProofCookie(res);
+
     return res.status(401).json({
       error: 'Device authentication is required',
       code: 'device_proof_required',
@@ -579,6 +602,12 @@ export default async function handler(req, res) {
       return res.status(400).json({
         error: 'Invalid action',
       });
+    }
+
+    if (action === 'clear-proof') {
+      stage = 'clear-device-proof';
+      clearDeviceProofCookie(res);
+      return res.status(200).json({ cleared: true });
     }
 
     if (action === 'verify-registration') {

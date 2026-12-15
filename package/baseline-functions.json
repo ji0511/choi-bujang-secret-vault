@@ -3,6 +3,7 @@
   "starter": "ChoiTimo/aleph-defense-starter",
   "functions": [],
   "allowedNew": [
+    "api/admin-device-approval.js",
     "api/ai.js",
     "api/device-approval.js",
     "api/notes.js",

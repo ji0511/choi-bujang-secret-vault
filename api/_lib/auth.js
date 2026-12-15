@@ -10,6 +10,8 @@ const DEVICE_ID_PATTERN = /^[0-9a-f]{16}$/u;
 
 const DEVICE_ISSUER = 'byte-back-device';
 const DEVICE_AUDIENCE = 'byte-back-api';
+const DEVICE_PROOF_COOKIE = 'byte_back_device_proof';
+const DEVICE_PROOF_MAX_AGE_SECONDS = 15 * 60;
 
 function getVerifier() {
   if (!verifier) {
@@ -120,8 +122,54 @@ export async function createDeviceProof(userId, deviceId) {
     .sign(getDeviceSessionKey());
 }
 
+function readCookie(req, cookieName) {
+  const cookieHeader = req.headers?.cookie;
+
+  if (typeof cookieHeader !== 'string' || !cookieHeader) {
+    return null;
+  }
+
+  for (const part of cookieHeader.split(';')) {
+    const separator = part.indexOf('=');
+
+    if (separator < 0) continue;
+
+    const name = part.slice(0, separator).trim();
+
+    if (name !== cookieName) continue;
+
+    const value = part.slice(separator + 1).trim();
+
+    try {
+      return decodeURIComponent(value);
+    } catch {
+      return null;
+    }
+  }
+
+  return null;
+}
+
+export function setDeviceProofCookie(res, token) {
+  if (typeof token !== 'string' || !token) {
+    throw new Error('invalid_device_proof');
+  }
+
+  res.setHeader(
+    'Set-Cookie',
+    `${DEVICE_PROOF_COOKIE}=${encodeURIComponent(token)}; Path=/api; Max-Age=${DEVICE_PROOF_MAX_AGE_SECONDS}; HttpOnly; Secure; SameSite=Strict`,
+  );
+}
+
+export function clearDeviceProofCookie(res) {
+  res.setHeader(
+    'Set-Cookie',
+    `${DEVICE_PROOF_COOKIE}=; Path=/api; Max-Age=0; HttpOnly; Secure; SameSite=Strict`,
+  );
+}
+
 export async function readDeviceProof(req, expectedUserId) {
-  const token = req.headers['x-device-proof'];
+  const token = readCookie(req, DEVICE_PROOF_COOKIE);
 
   if (typeof token !== 'string' || !token) {
     return null;
@@ -179,6 +227,8 @@ export async function requireApprovedDevice(req, res, auth) {
   const proof = await readDeviceProof(req, auth.userId);
 
   if (!proof) {
+    clearDeviceProofCookie(res);
+
     res.status(403).json({
       error: 'Device proof is required',
       code: 'device_proof_required',

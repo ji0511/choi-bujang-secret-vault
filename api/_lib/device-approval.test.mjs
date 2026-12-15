@@ -13,6 +13,11 @@ function createResponse() {
   return {
     statusCode: null,
     payload: null,
+    headers: {},
+
+    setHeader(name, value) {
+      this.headers[name] = value;
+    },
 
     status(code) {
       this.statusCode = code;
@@ -61,7 +66,6 @@ function createSupabase(status) {
 }
 
 const userId = 'test-user';
-
 const deviceId = '0123456789abcdef';
 
 test('missing device proof is rejected', async () => {
@@ -92,7 +96,7 @@ test('approved device with valid proof is allowed', async () => {
   const result = await requireApprovedDevice(
     {
       headers: {
-        'x-device-proof': proof,
+        cookie: `byte_back_device_proof=${proof}`,
       },
     },
     res,
@@ -117,7 +121,7 @@ test('pending device is rejected', async () => {
   const result = await requireApprovedDevice(
     {
       headers: {
-        'x-device-proof': proof,
+        cookie: `byte_back_device_proof=${proof}`,
       },
     },
     res,
@@ -143,7 +147,7 @@ test('denied device is rejected', async () => {
   const result = await requireApprovedDevice(
     {
       headers: {
-        'x-device-proof': proof,
+        cookie: `byte_back_device_proof=${proof}`,
       },
     },
     res,
