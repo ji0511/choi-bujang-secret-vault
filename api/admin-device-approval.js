@@ -5,6 +5,15 @@ function isUuid(value) {
     /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
 
+export function getDeviceStatusTransition(action) {
+  const transitions = {
+    approve: { from: 'pending', to: 'approved' },
+    deny: { from: 'pending', to: 'denied' },
+    revoke: { from: 'approved', to: 'denied' },
+  };
+
+  return transitions[action] || null;
+}
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
@@ -48,7 +57,7 @@ export default async function handler(req, res) {
           device_id,
           status
         `)
-        .eq('status', 'pending');
+        .in('status', ['pending', 'approved']);
 
       if (error) throw error;
 
@@ -57,7 +66,10 @@ export default async function handler(req, res) {
       });
     }
 
-    const { deviceApprovalId } = req.body || {};
+    const {
+      deviceApprovalId,
+      action = 'approve',
+    } = req.body || {};
 
     if (!isUuid(deviceApprovalId)) {
       return res.status(400).json({
@@ -65,15 +77,31 @@ export default async function handler(req, res) {
       });
     }
 
-    const { data, error } = await auth.supabase
+    if (!['approve', 'deny', 'revoke'].includes(action)) {
+      return res.status(400).json({
+        error: '올바르지 않은 처리 요청입니다.',
+      });
+    }
+
+    const transition = getDeviceStatusTransition(action);
+    const targetStatus = transition.to;
+    const expectedStatus = transition.from;
+
+    let updateQuery = auth.supabase
       .from('device_approvals')
       .update({
-        status: 'approved',
+        status: targetStatus,
       })
       .eq('id', deviceApprovalId)
-      .eq('status', 'pending')
-      .not('credential_id', 'is', null)
-      .not('credential_public_key', 'is', null)
+      .eq('status', expectedStatus);
+
+    if (action === 'approve') {
+      updateQuery = updateQuery
+        .not('credential_id', 'is', null)
+        .not('credential_public_key', 'is', null);
+    }
+
+    const { data, error } = await updateQuery
       .select('id, owner_id, device_id, status')
       .maybeSingle();
 
@@ -81,8 +109,12 @@ export default async function handler(req, res) {
 
     if (!data) {
       return res.status(409).json({
-        error: '인증 정보가 없거나 승인 대기 중인 기기가 아닙니다.',
-        code: 'device_registration_incomplete',
+        error: action === 'revoke'
+          ? '승인된 기기가 아니거나 이미 회수된 기기입니다.'
+          : '인증 정보가 없거나 승인 대기 중인 기기가 아닙니다.',
+        code: action === 'revoke'
+          ? 'device_not_active'
+          : 'device_registration_incomplete',
       });
     }
 

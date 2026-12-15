@@ -4,6 +4,7 @@
   "functions": [],
   "allowedNew": [
     "api/admin-device-approval.js",
+    "api/admin-recovery-dashboard.js",
     "api/ai.js",
     "api/device-approval.js",
     "api/notes.js",

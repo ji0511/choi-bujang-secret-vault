@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="ko">
 <head>
   <meta charset="utf-8">
@@ -208,12 +208,40 @@
   <section id="admin-device-panel" hidden>
     <h2>기기 승인 관리</h2>
     <p id="admin-device-message" role="status">
-      승인 대기 기기를 불러오는 중입니다.
+      관리 대상 기기를 불러오는 중입니다.
     </p>
     <button id="admin-device-refresh" type="button">
       목록 새로고침
     </button>
     <div id="admin-device-list"></div>
+
+    <section id="recovery-dashboard" aria-labelledby="recovery-dashboard-title">
+      <h2 id="recovery-dashboard-title">Stage 12 탈환 작전실</h2>
+      <p id="recovery-dashboard-message" role="status">실제 서버 기록을 불러오기 전입니다.</p>
+      <button id="recovery-dashboard-refresh" type="button">현황 새로고침</button>
+
+      <h3>기기 승인 현황</h3>
+      <ul>
+        <li>승인 대기: <strong id="dashboard-device-pending">-</strong></li>
+        <li>승인 완료: <strong id="dashboard-device-approved">-</strong></li>
+        <li>거부: <strong id="dashboard-device-denied">-</strong></li>
+      </ul>
+
+      <h3>백업 및 복구 현황</h3>
+      <ul>
+        <li>백업 기록: <strong id="dashboard-backup-count">-</strong></li>
+        <li>최근 백업 시각: <strong id="dashboard-backup-latest">-</strong></li>
+        <li>복구 감사 기록: <strong id="dashboard-restore-count">-</strong></li>
+        <li>최근 복구 시각: <strong id="dashboard-restore-latest">-</strong></li>
+      </ul>
+
+      <h3>실행 증거 상태</h3>
+      <ul>
+        <li>결정 규칙 실행 이력: <strong>실제 기록 미연결</strong></li>
+        <li>탐지 이벤트: <strong>실제 기록 미연결</strong></li>
+        <li>접속 회수 이력: <strong>별도 감사 기록 없음</strong></li>
+      </ul>
+    </section>
   </section>
 
   <main>
@@ -467,6 +495,11 @@
     const adminDeviceList =
       document.querySelector('#admin-device-list');
 
+    const recoveryDashboardMessage =
+      document.querySelector('#recovery-dashboard-message');
+    const recoveryDashboardRefresh =
+      document.querySelector('#recovery-dashboard-refresh');
+
 
     // ============================================
     // 2. 전역 상태
@@ -533,6 +566,7 @@
         if (result.isAdmin === true) {
           adminDevicePanel.hidden = false;
           await loadAdminDevices();
+          await loadRecoveryDashboard();
         }
       } catch (error) {
         if (currentSession?.access_token !== accessToken) return;
@@ -546,7 +580,7 @@
     async function loadAdminDevices() {
       adminDeviceRefresh.disabled = true;
       adminDeviceMessage.textContent =
-        '승인 대기 기기를 불러오는 중입니다.';
+        '관리 대상 기기를 불러오는 중입니다.';
       adminDeviceList.replaceChildren();
 
       try {
@@ -554,42 +588,82 @@
 
         if (result.devices.length === 0) {
           adminDeviceMessage.textContent =
-            '현재 승인 대기 중인 기기가 없습니다.';
+            '현재 처리할 기기가 없습니다.';
           return;
         }
 
         adminDeviceMessage.textContent =
-          `${result.devices.length}개의 승인 대기 기기가 있습니다.`;
+          `${result.devices.length}개의 관리 대상 기기가 있습니다.`;
 
         for (const device of result.devices) {
           const item = document.createElement('article');
           const info = document.createElement('p');
           const approveButton = document.createElement('button');
+          const denyButton = document.createElement('button');
+          const revokeButton = document.createElement('button');
 
           info.textContent =
-            `사용자 ID: ${device.owner_id} / 기기 ID: ${device.device_id}`;
+            `사용자 ID: ${device.owner_id} / 기기 ID: ${device.device_id} / 상태: ${device.status}`;
 
           approveButton.type = 'button';
           approveButton.textContent = '승인';
 
-          approveButton.addEventListener('click', async () => {
+          denyButton.type = 'button';
+          denyButton.textContent = '거부';
+          denyButton.className = 'secondary';
+
+          revokeButton.type = 'button';
+          revokeButton.textContent = '승인 회수';
+          revokeButton.className = 'secondary';
+
+          const submitDeviceDecision = async (action) => {
             approveButton.disabled = true;
+            denyButton.disabled = true;
+            revokeButton.disabled = true;
 
             try {
               await adminApiRequest('POST', {
                 deviceApprovalId: device.id,
+                action,
               });
 
               item.remove();
-              adminDeviceMessage.textContent = '기기를 승인했습니다.';
+
+              adminDeviceMessage.textContent =
+                action === 'approve'
+                  ? '기기를 승인했습니다.'
+                  : action === 'revoke'
+                    ? '승인된 기기의 접근 권한을 회수했습니다.'
+                    : '기기 승인을 거부했습니다.';
+
+              await loadRecoveryDashboard();
             } catch (error) {
               adminDeviceMessage.textContent =
-                `승인 실패: ${error.message}`;
-              approveButton.disabled = false;
-            }
-          });
+                `처리 실패: ${error.message}`;
 
-          item.append(info, approveButton);
+              approveButton.disabled = false;
+              denyButton.disabled = false;
+              revokeButton.disabled = false;
+            }
+          };
+
+          if (device.status === 'approved') {
+            revokeButton.addEventListener('click', () => {
+              submitDeviceDecision('revoke');
+            });
+            item.append(info, revokeButton);
+          } else {
+            approveButton.addEventListener('click', () => {
+              submitDeviceDecision('approve');
+            });
+
+            denyButton.addEventListener('click', () => {
+              submitDeviceDecision('deny');
+            });
+
+            item.append(info, approveButton, denyButton);
+          }
+
           adminDeviceList.append(item);
         }
       } catch (error) {
@@ -600,7 +674,70 @@
       }
     }
 
+    async function loadRecoveryDashboard() {
+      recoveryDashboardRefresh.disabled = true;
+      recoveryDashboardMessage.textContent = '실제 서버 기록을 조회하고 있습니다.';
+
+      const fields = {
+        pending: document.querySelector('#dashboard-device-pending'),
+        approved: document.querySelector('#dashboard-device-approved'),
+        denied: document.querySelector('#dashboard-device-denied'),
+        backupCount: document.querySelector('#dashboard-backup-count'),
+        backupLatest: document.querySelector('#dashboard-backup-latest'),
+        restoreCount: document.querySelector('#dashboard-restore-count'),
+        restoreLatest: document.querySelector('#dashboard-restore-latest'),
+      };
+
+      try {
+        if (!currentSession?.access_token) {
+          throw new Error('로그인이 필요합니다.');
+        }
+
+        const response = await fetch('/api/admin-recovery-dashboard', {
+          method: 'GET',
+          cache: 'no-store',
+          credentials: 'same-origin',
+          headers: {
+            Authorization: `Bearer ${currentSession.access_token}`,
+          },
+        });
+
+        const payload = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+          throw new Error(payload.error || `HTTP ${response.status}`);
+        }
+
+        const evidence = payload.evidence;
+
+        fields.pending.textContent = String(evidence.deviceApprovals.pending);
+        fields.approved.textContent = String(evidence.deviceApprovals.approved);
+        fields.denied.textContent = String(evidence.deviceApprovals.denied);
+        fields.backupCount.textContent = String(evidence.backups.count);
+        fields.restoreCount.textContent = String(evidence.recovery.count);
+
+        fields.backupLatest.textContent =
+          evidence.backups.latest
+            ? new Date(evidence.backups.latest).toLocaleString('ko-KR')
+            : '기록 없음';
+
+        fields.restoreLatest.textContent =
+          evidence.recovery.latest
+            ? new Date(evidence.recovery.latest).toLocaleString('ko-KR')
+            : '기록 없음';
+
+        recoveryDashboardMessage.textContent =
+          '실제 서버 DB 조회 완료. 아래 숫자는 조회 시점의 기록입니다.';
+      } catch (error) {
+        recoveryDashboardMessage.textContent =
+          `현황 조회 실패: ${error.message}`;
+      } finally {
+        recoveryDashboardRefresh.disabled = false;
+      }
+    }
+
     adminDeviceRefresh.addEventListener('click', loadAdminDevices);
+    recoveryDashboardRefresh.addEventListener('click', loadRecoveryDashboard);
 
 
     // ============================================
