@@ -147,7 +147,6 @@ async function createRegistrationOptions(auth) {
     attestationType: 'none',
 
     authenticatorSelection: {
-      authenticatorAttachment: 'platform',
       residentKey: 'required',
       userVerification: 'required',
     },
@@ -185,8 +184,8 @@ async function createAuthenticationOptions(auth) {
     };
   }
 
-  // 승인 대기 기기도 본인 인증기를 다시 확인할 수 있다.
-  // 실제 자료 API는 requireApprovedDevice()에서 승인 상태를 별도로 검사한다.
+  // ?뱀씤 ?湲?湲곌린??蹂몄씤 ?몄쬆湲곕? ?ㅼ떆 ?뺤씤?????덈떎.
+  // ?ㅼ젣 ?먮즺 API??requireApprovedDevice()?먯꽌 ?뱀씤 ?곹깭瑜?蹂꾨룄濡?寃?ы븳??
   const authenticatableDevices = devices.filter(
     device => ['pending', 'approved'].includes(device.status),
   );
@@ -310,7 +309,7 @@ async function verifyDeviceRegistration(
   };
 
   if (existing) {
-    // 이미 인증 정보가 등록된 기기는 중복 등록하지 않는다.
+    // ?대? ?몄쬆 ?뺣낫媛 ?깅줉??湲곌린??以묐났 ?깅줉?섏? ?딅뒗??
     if (
       existing.credential_id &&
       existing.credential_public_key
@@ -320,7 +319,7 @@ async function verifyDeviceRegistration(
       });
     }
 
-    // 인증 정보가 누락된 기존 행에 등록 정보를 복구한다.
+    // ?몄쬆 ?뺣낫媛 ?꾨씫??湲곗〈 ?됱뿉 ?깅줉 ?뺣낫瑜?蹂듦뎄?쒕떎.
     const { data: updated, error: updateError } =
       await auth.supabase
         .from('device_approvals')
