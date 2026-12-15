@@ -26,6 +26,16 @@ export async function runAttackChecks(config) {
       path: '/api/notes/00000000-0000-4000-8000-000000000001',
       expected: '비로그인 GET 요청은 HTTP 401 또는 403으로 거부되어야 함',
     },
+    {
+      attackId: 'anonymous_admin_check',
+      path: '/api/admin-device-approval?action=check',
+      expected: '비로그인 GET 요청은 HTTP 401 또는 403으로 거부되어야 함',
+    },
+    {
+      attackId: 'anonymous_recovery_dashboard',
+      path: '/api/admin-recovery-dashboard',
+      expected: '비로그인 GET 요청은 HTTP 401 또는 403으로 거부되어야 함',
+    },
   ];
 
   const results = [];
