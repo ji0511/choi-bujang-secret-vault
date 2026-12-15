@@ -1,4 +1,4 @@
-﻿import {
+import {
   generateRegistrationOptions,
   verifyRegistrationResponse,
   generateAuthenticationOptions,
@@ -147,6 +147,7 @@ async function createRegistrationOptions(auth) {
     attestationType: 'none',
 
     authenticatorSelection: {
+      authenticatorAttachment: 'platform',
       residentKey: 'required',
       userVerification: 'required',
     },
