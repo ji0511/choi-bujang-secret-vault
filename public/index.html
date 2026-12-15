@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="ko">
 <head>
   <meta charset="utf-8">
@@ -1329,7 +1329,8 @@
 
       supabase = createClient(
         config.url,
-        config.publishableKey
+        config.publishableKey,
+        { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }
       );
 
       supabase.auth.onAuthStateChange(
