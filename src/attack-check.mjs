@@ -44,7 +44,7 @@ export async function runAttackChecks(config) {
     try {
       const response = await fetch(new URL(check.path, app), {
         method: 'GET',
-        redirect: 'error',
+        redirect: 'error', alephEvidence: { caseId: check.attackId, requestKey: 'probe' },
         signal: AbortSignal.timeout(10000),
       });
 
