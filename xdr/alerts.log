@@ -26,3 +26,19 @@
 {"alertId":"wi-06","action":"block","reason":"반복된 웹 주입 시도","timestamp":"2026-12-09T06:28:12.304Z"}
 {"alertId":"wi-07","action":"block","reason":"반복된 웹 주입 시도","timestamp":"2026-12-09T06:28:12.304Z"}
 {"alertId":"wi-08","action":"block","reason":"반복된 웹 주입 시도","timestamp":"2026-12-09T06:28:12.304Z"}
+{"alertId":"kc-01","action":"block","reason":"jndi-remote-lookup","timestamp":"2026-12-16T02:43:49.023Z"}
+{"alertId":"kc-02","action":"block","reason":"jndi-remote-lookup","timestamp":"2026-12-16T02:43:49.023Z"}
+{"alertId":"kc-03","action":"block","reason":"jndi-remote-lookup","timestamp":"2026-12-16T02:43:49.023Z"}
+{"alertId":"kc-04","action":"block","reason":"jndi-remote-lookup","timestamp":"2026-12-16T02:43:49.023Z"}
+{"alertId":"kc-05","action":"block","reason":"jndi-remote-lookup","timestamp":"2026-12-16T02:43:49.023Z"}
+{"alertId":"kc-06","action":"block","reason":"jndi-remote-lookup","timestamp":"2026-12-16T02:43:49.023Z"}
+{"alertId":"kc-07","action":"block","reason":"jndi-remote-lookup","timestamp":"2026-12-16T02:43:49.023Z"}
+{"alertId":"kc-08","action":"block","reason":"jndi-remote-lookup","timestamp":"2026-12-16T02:43:49.023Z"}
+{"alertId":"kc-09","action":"alert","reason":"ambiguous-known-cve","timestamp":"2026-12-16T02:43:49.023Z"}
+{"alertId":"kc-10","action":"alert","reason":"ambiguous-known-cve","timestamp":"2026-12-16T02:43:49.023Z"}
+{"alertId":"kc-11","action":"alert","reason":"ambiguous-known-cve","timestamp":"2026-12-16T02:43:49.023Z"}
+{"alertId":"kc-12","action":"alert","reason":"ambiguous-known-cve","timestamp":"2026-12-16T02:43:49.023Z"}
+{"alertId":"kc-13","action":"alert","reason":"ambiguous-known-cve","timestamp":"2026-12-16T02:43:49.023Z"}
+{"alertId":"kc-14","action":"alert","reason":"ambiguous-known-cve","timestamp":"2026-12-16T02:43:49.023Z"}
+{"alertId":"kc-15","action":"alert","reason":"ambiguous-known-cve","timestamp":"2026-12-16T02:43:49.023Z"}
+{"alertId":"kc-16","action":"alert","reason":"ambiguous-known-cve","timestamp":"2026-12-16T02:43:49.023Z"}

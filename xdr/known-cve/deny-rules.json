@@ -1,0 +1,58 @@
+[
+  {
+    "alertId": "kc-01",
+    "action": "deny",
+    "reason": "jndi-remote-lookup",
+    "createdAt": "2026-12-16T03:00:50.832Z",
+    "expiresAt": "2026-12-16T03:15:50.832Z"
+  },
+  {
+    "alertId": "kc-02",
+    "action": "deny",
+    "reason": "jndi-remote-lookup",
+    "createdAt": "2026-12-16T03:00:50.832Z",
+    "expiresAt": "2026-12-16T03:15:50.832Z"
+  },
+  {
+    "alertId": "kc-03",
+    "action": "deny",
+    "reason": "jndi-remote-lookup",
+    "createdAt": "2026-12-16T03:00:50.832Z",
+    "expiresAt": "2026-12-16T03:15:50.832Z"
+  },
+  {
+    "alertId": "kc-04",
+    "action": "deny",
+    "reason": "jndi-remote-lookup",
+    "createdAt": "2026-12-16T03:00:50.832Z",
+    "expiresAt": "2026-12-16T03:15:50.832Z"
+  },
+  {
+    "alertId": "kc-05",
+    "action": "deny",
+    "reason": "jndi-remote-lookup",
+    "createdAt": "2026-12-16T03:00:50.832Z",
+    "expiresAt": "2026-12-16T03:15:50.832Z"
+  },
+  {
+    "alertId": "kc-06",
+    "action": "deny",
+    "reason": "jndi-remote-lookup",
+    "createdAt": "2026-12-16T03:00:50.832Z",
+    "expiresAt": "2026-12-16T03:15:50.832Z"
+  },
+  {
+    "alertId": "kc-07",
+    "action": "deny",
+    "reason": "jndi-remote-lookup",
+    "createdAt": "2026-12-16T03:00:50.832Z",
+    "expiresAt": "2026-12-16T03:15:50.832Z"
+  },
+  {
+    "alertId": "kc-08",
+    "action": "deny",
+    "reason": "jndi-remote-lookup",
+    "createdAt": "2026-12-16T03:00:50.832Z",
+    "expiresAt": "2026-12-16T03:15:50.832Z"
+  }
+]

@@ -1,0 +1,20 @@
+
+{
+  "schema": "known-cve-patterns.v1",
+  "source": [
+    "CVE-2021-44228",
+    "MITRE ATT&CK T1190"
+  ],
+  "patterns": [
+    {
+      "name": "jndi-remote-lookup",
+      "condition": "요청 머리글 또는 URL·인자에 ${jndi:ldap://...}, ${jndi:rmi://...} 형태의 완전한 원격 조회 구문이 존재한다.",
+      "evidence": "CVE-2021-44228은 JNDI 원격 조회를 악용하는 Log4Shell 취약점이다."
+    },
+    {
+      "name": "known-vulnerability-scanner",
+      "condition": "요청 머리글 또는 인자에 알려진 Log4Shell 취약점 점검 도구의 식별 가능한 흔적이 존재한다.",
+      "evidence": "MITRE ATT&CK T1190은 공개된 취약점이 있는 외부 애플리케이션을 악용하는 공격 기법이다."
+    }
+  ]
+}

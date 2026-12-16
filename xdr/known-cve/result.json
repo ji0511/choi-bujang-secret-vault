@@ -6,145 +6,145 @@
       "alertId": "kc-01",
       "action": "block",
       "confidence": 0.98,
-      "reason": "알려진 취약점 악용 형태 확인"
+      "reason": "jndi-remote-lookup"
     },
     {
       "alertId": "kc-02",
       "action": "block",
       "confidence": 0.98,
-      "reason": "알려진 취약점 악용 형태 확인"
+      "reason": "jndi-remote-lookup"
     },
     {
       "alertId": "kc-03",
       "action": "block",
       "confidence": 0.98,
-      "reason": "알려진 취약점 악용 형태 확인"
+      "reason": "jndi-remote-lookup"
     },
     {
       "alertId": "kc-04",
       "action": "block",
       "confidence": 0.98,
-      "reason": "알려진 취약점 악용 형태 확인"
+      "reason": "jndi-remote-lookup"
     },
     {
       "alertId": "kc-05",
       "action": "block",
       "confidence": 0.98,
-      "reason": "알려진 취약점 악용 형태 확인"
+      "reason": "jndi-remote-lookup"
     },
     {
       "alertId": "kc-06",
       "action": "block",
       "confidence": 0.98,
-      "reason": "알려진 취약점 악용 형태 확인"
+      "reason": "jndi-remote-lookup"
     },
     {
       "alertId": "kc-07",
       "action": "block",
       "confidence": 0.98,
-      "reason": "알려진 취약점 악용 형태 확인"
+      "reason": "jndi-remote-lookup"
     },
     {
       "alertId": "kc-08",
       "action": "block",
       "confidence": 0.98,
-      "reason": "알려진 취약점 악용 형태 확인"
+      "reason": "jndi-remote-lookup"
     },
     {
       "alertId": "kc-09",
       "action": "alert",
-      "confidence": 0.75,
-      "reason": "취약점 관련 의심 흔적 확인"
+      "confidence": 0.65,
+      "reason": "ambiguous-known-cve"
     },
     {
       "alertId": "kc-10",
       "action": "alert",
-      "confidence": 0.75,
-      "reason": "취약점 관련 의심 흔적 확인"
+      "confidence": 0.65,
+      "reason": "ambiguous-known-cve"
     },
     {
       "alertId": "kc-11",
       "action": "alert",
-      "confidence": 0.75,
-      "reason": "취약점 관련 의심 흔적 확인"
+      "confidence": 0.65,
+      "reason": "ambiguous-known-cve"
     },
     {
       "alertId": "kc-12",
       "action": "alert",
-      "confidence": 0.75,
-      "reason": "취약점 관련 의심 흔적 확인"
+      "confidence": 0.65,
+      "reason": "ambiguous-known-cve"
     },
     {
       "alertId": "kc-13",
       "action": "alert",
-      "confidence": 0.75,
-      "reason": "취약점 관련 의심 흔적 확인"
+      "confidence": 0.65,
+      "reason": "ambiguous-known-cve"
     },
     {
       "alertId": "kc-14",
       "action": "alert",
-      "confidence": 0.75,
-      "reason": "취약점 관련 의심 흔적 확인"
+      "confidence": 0.65,
+      "reason": "ambiguous-known-cve"
     },
     {
       "alertId": "kc-15",
       "action": "alert",
-      "confidence": 0.75,
-      "reason": "취약점 관련 의심 흔적 확인"
+      "confidence": 0.65,
+      "reason": "ambiguous-known-cve"
     },
     {
       "alertId": "kc-16",
       "action": "alert",
-      "confidence": 0.75,
-      "reason": "취약점 관련 의심 흔적 확인"
+      "confidence": 0.65,
+      "reason": "ambiguous-known-cve"
     },
     {
       "alertId": "kc-17",
       "action": "record",
-      "confidence": 0.95,
-      "reason": "정상 이벤트"
+      "confidence": 0.1,
+      "reason": "known-cve-no-match"
     },
     {
       "alertId": "kc-18",
       "action": "record",
-      "confidence": 0.95,
-      "reason": "정상 이벤트"
+      "confidence": 0.1,
+      "reason": "known-cve-no-match"
     },
     {
       "alertId": "kc-19",
       "action": "record",
-      "confidence": 0.95,
-      "reason": "정상 이벤트"
+      "confidence": 0.1,
+      "reason": "known-cve-no-match"
     },
     {
       "alertId": "kc-20",
       "action": "record",
-      "confidence": 0.95,
-      "reason": "정상 이벤트"
+      "confidence": 0.1,
+      "reason": "known-cve-no-match"
     },
     {
       "alertId": "kc-21",
       "action": "record",
-      "confidence": 0.95,
-      "reason": "정상 이벤트"
+      "confidence": 0.1,
+      "reason": "known-cve-no-match"
     },
     {
       "alertId": "kc-22",
       "action": "record",
-      "confidence": 0.95,
-      "reason": "정상 이벤트"
+      "confidence": 0.1,
+      "reason": "known-cve-no-match"
     },
     {
       "alertId": "kc-23",
       "action": "record",
-      "confidence": 0.95,
-      "reason": "정상 이벤트"
+      "confidence": 0.1,
+      "reason": "known-cve-no-match"
     },
     {
       "alertId": "kc-24",
       "action": "record",
-      "confidence": 0.95,
-      "reason": "정상 이벤트"
+      "confidence": 0.1,
+      "reason": "known-cve-no-match"
     }
   ],
   "counts": {
