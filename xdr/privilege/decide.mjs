@@ -89,15 +89,6 @@ export function decide(alert) {
     }
   }
 
-  const mitre = alert?.rule?.mitre ?? [];
-
-  if (mitre.includes('T1068') || mitre.includes('T1078')) {
-    return {
-      action: 'alert',
-      confidence: 0.65,
-      reason: 'unclassified-privilege-activity'
-    };
-  }
 
   return {
     action: 'record',
