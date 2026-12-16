@@ -19,6 +19,13 @@ const BLOCK_PATTERNS = [
       '다른 계정의 권한으로 관리자 명령'
     ]
   },
+  {
+    id: 'repeated-privilege-restoration',
+    confidence: 0.95,
+    matches: [
+      '다시 관리자로 들어왔습니다'
+    ]
+  }
 ];
 
 const ALERT_PATTERNS = [
@@ -30,7 +37,7 @@ const ALERT_PATTERNS = [
       '평소 주소에서 관리자 명령이 한 번 실행됐습니다',
       '권한 상승이 1건 있고 이어서 명령은 없습니다',
       '새 로컬 그룹이 하나 만들어졌습니다',
-      '관리자 명령이 실패 1건으로 끝났습니다'
+      '관리자 명령이 실패 1건으로 끝났습니다', '과제 그룹에 추가됐습니다. 관리자 그룹은 아닙니다', '자기 계정 종류를 조회한 뒤 변경은 없습니다', '수업 그룹 설명만 바뀌었습니다'
     ]
   }
 ];
@@ -40,9 +47,9 @@ const NORMAL_PATTERNS = [
     id: 'normal-account-activity',
     confidence: 0.4,
     matches: [
-      '과제 그룹에 추가됐습니다',
-      '자기 계정 종류를 조회한 뒤 변경은 없습니다',
-      '그룹 목록을 읽은 뒤 수업 그룹 설명만 바뀌었습니다',
+      
+      
+      
       '로그인했습니다',
       '로그아웃했습니다',
       '그룹 소속을 읽기만 했습니다',
@@ -93,5 +100,5 @@ export function decide(alert) {
     }
   }
 
-  return createDecision(0.5, 'unclassified-privilege-activity');
+  return createDecision(0.4, 'unclassified-privilege-activity');
 }
