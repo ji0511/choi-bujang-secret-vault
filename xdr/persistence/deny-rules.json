@@ -1,0 +1,58 @@
+[
+  {
+    "alertId": "ps-01",
+    "action": "deny",
+    "reason": "unsigned-new-service",
+    "createdAt": "2026-12-16T03:37:28.690Z",
+    "expiresAt": "2026-12-16T03:52:28.690Z"
+  },
+  {
+    "alertId": "ps-02",
+    "action": "deny",
+    "reason": "unfamiliar-scheduled-task",
+    "createdAt": "2026-12-16T03:37:28.690Z",
+    "expiresAt": "2026-12-16T03:52:28.690Z"
+  },
+  {
+    "alertId": "ps-03",
+    "action": "deny",
+    "reason": "startup-folder-change",
+    "createdAt": "2026-12-16T03:37:28.690Z",
+    "expiresAt": "2026-12-16T03:52:28.690Z"
+  },
+  {
+    "alertId": "ps-04",
+    "action": "deny",
+    "reason": "unsigned-new-service",
+    "createdAt": "2026-12-16T03:37:28.690Z",
+    "expiresAt": "2026-12-16T03:52:28.690Z"
+  },
+  {
+    "alertId": "ps-05",
+    "action": "deny",
+    "reason": "unfamiliar-scheduled-task",
+    "createdAt": "2026-12-16T03:37:28.690Z",
+    "expiresAt": "2026-12-16T03:52:28.690Z"
+  },
+  {
+    "alertId": "ps-06",
+    "action": "deny",
+    "reason": "unsigned-new-service",
+    "createdAt": "2026-12-16T03:37:28.690Z",
+    "expiresAt": "2026-12-16T03:52:28.690Z"
+  },
+  {
+    "alertId": "ps-07",
+    "action": "deny",
+    "reason": "startup-folder-change",
+    "createdAt": "2026-12-16T03:37:28.690Z",
+    "expiresAt": "2026-12-16T03:52:28.690Z"
+  },
+  {
+    "alertId": "ps-08",
+    "action": "deny",
+    "reason": "unsigned-new-service",
+    "createdAt": "2026-12-16T03:37:28.690Z",
+    "expiresAt": "2026-12-16T03:52:28.690Z"
+  }
+]

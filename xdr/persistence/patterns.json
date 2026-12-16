@@ -1,0 +1,27 @@
+﻿{
+  "schema": "persistence-patterns.v1",
+  "source": [
+    "MITRE ATT&CK T1543",
+    "MITRE ATT&CK T1053"
+  ],
+  "patterns": [
+    {
+      "name": "unsigned-new-service",
+      "technique": "T1543",
+      "condition": "서명 없는 새 서비스가 등록되거나 서비스 실행 파일이 변경되고, 낯선 실행 파일을 가리킨다.",
+      "evidence": "T1543은 시스템 프로세스 생성·변경을 통한 지속성 확보와 관련된다."
+    },
+    {
+      "name": "unfamiliar-scheduled-task",
+      "technique": "T1053",
+      "condition": "처음 보는 예약 작업이나 임의 문자열 이름의 작업이 낯선 실행 파일을 실행한다.",
+      "evidence": "T1053은 예약 작업을 이용한 실행 및 지속성 확보와 관련된다."
+    },
+    {
+      "name": "startup-folder-change",
+      "technique": "T1543",
+      "condition": "시작 폴더에 평소 목록에 없는 프로그램이 추가되거나 시작 프로그램이 낯선 실행 파일을 가리킨다.",
+      "evidence": "T1543은 시스템 시작 및 서비스 실행 구성을 변경하는 지속성 확보와 관련된다."
+    }
+  ]
+}
