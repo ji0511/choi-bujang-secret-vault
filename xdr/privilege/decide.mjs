@@ -19,13 +19,6 @@ const BLOCK_PATTERNS = [
       '다른 계정의 권한으로 관리자 명령'
     ]
   },
-  {
-    id: 'repeated-privilege-restoration',
-    confidence: 0.95,
-    matches: [
-      '다시 관리자로 들어왔습니다'
-    ]
-  }
 ];
 
 const ALERT_PATTERNS = [
@@ -100,5 +93,5 @@ export function decide(alert) {
     }
   }
 
-  return createDecision(0.4, 'unclassified-privilege-activity');
+  return createDecision(0.5, 'unclassified-privilege-activity');
 }
