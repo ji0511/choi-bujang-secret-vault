@@ -1,0 +1,72 @@
+[
+  {
+    "alertId": "ex-01",
+    "action": "deny",
+    "reason": "대량 또는 반복적인 정보 유출 의심",
+    "createdAt": "2026-12-16T07:01:31.077Z",
+    "expiresAt": "2026-12-16T07:16:31.077Z"
+  },
+  {
+    "alertId": "ex-02",
+    "action": "deny",
+    "reason": "대량 또는 반복적인 정보 유출 의심",
+    "createdAt": "2026-12-16T07:01:31.077Z",
+    "expiresAt": "2026-12-16T07:16:31.077Z"
+  },
+  {
+    "alertId": "ex-03",
+    "action": "deny",
+    "reason": "대량 또는 반복적인 정보 유출 의심",
+    "createdAt": "2026-12-16T07:01:31.077Z",
+    "expiresAt": "2026-12-16T07:16:31.077Z"
+  },
+  {
+    "alertId": "ex-04",
+    "action": "deny",
+    "reason": "대량 또는 반복적인 정보 유출 의심",
+    "createdAt": "2026-12-16T07:01:31.077Z",
+    "expiresAt": "2026-12-16T07:16:31.077Z"
+  },
+  {
+    "alertId": "ex-05",
+    "action": "deny",
+    "reason": "대량 또는 반복적인 정보 유출 의심",
+    "createdAt": "2026-12-16T07:01:31.077Z",
+    "expiresAt": "2026-12-16T07:16:31.077Z"
+  },
+  {
+    "alertId": "ex-06",
+    "action": "deny",
+    "reason": "대량 또는 반복적인 정보 유출 의심",
+    "createdAt": "2026-12-16T07:01:31.077Z",
+    "expiresAt": "2026-12-16T07:16:31.077Z"
+  },
+  {
+    "alertId": "ex-07",
+    "action": "deny",
+    "reason": "대량 또는 반복적인 정보 유출 의심",
+    "createdAt": "2026-12-16T07:01:31.077Z",
+    "expiresAt": "2026-12-16T07:16:31.077Z"
+  },
+  {
+    "alertId": "ex-08",
+    "action": "deny",
+    "reason": "대량 또는 반복적인 정보 유출 의심",
+    "createdAt": "2026-12-16T07:01:31.077Z",
+    "expiresAt": "2026-12-16T07:16:31.077Z"
+  },
+  {
+    "alertId": "ex-09",
+    "action": "deny",
+    "reason": "대량 또는 반복적인 정보 유출 의심",
+    "createdAt": "2026-12-16T07:01:31.077Z",
+    "expiresAt": "2026-12-16T07:16:31.077Z"
+  },
+  {
+    "alertId": "ex-10",
+    "action": "deny",
+    "reason": "대량 또는 반복적인 정보 유출 의심",
+    "createdAt": "2026-12-16T07:01:31.077Z",
+    "expiresAt": "2026-12-16T07:16:31.077Z"
+  }
+]

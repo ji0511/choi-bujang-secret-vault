@@ -1,0 +1,30 @@
+{
+  "moduleKey": "exfiltration",
+  "patterns": [
+    {
+      "name": "대량 자료 외부 전송",
+      "condition": "짧은 시간에 다수의 자료가 처음 보는 외부 목적지로 전송됨",
+      "evidence": "ex-01, ex-08"
+    },
+    {
+      "name": "반복적인 외부 전송",
+      "condition": "같은 목적지 또는 처음 보는 목적지로 대용량 전송이 반복됨",
+      "evidence": "ex-03, ex-06, ex-09"
+    },
+    {
+      "name": "압축 파일 외부 유출",
+      "condition": "압축 파일 여러 개 또는 동일 압축 파일이 외부 주소로 전송됨",
+      "evidence": "ex-02, ex-07, ex-10"
+    },
+    {
+      "name": "의심스러운 단일 전송",
+      "condition": "MITRE T1048 또는 T1041 관련 전송이 확인되지만 대량·반복 조건은 불충분함",
+      "evidence": "ex-11 ~ ex-20"
+    },
+    {
+      "name": "정상 자료 이용",
+      "condition": "자료 열람, 저장, 정상 동기화 또는 외부 전송이 없는 활동",
+      "evidence": "ex-21 ~ ex-30"
+    }
+  ]
+}
