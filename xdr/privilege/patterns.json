@@ -1,0 +1,67 @@
+{
+  "patterns": [
+    {
+      "id": "administrator-group-addition",
+      "action": "block",
+      "confidence": 0.95,
+      "mitre": ["T1078"],
+      "conditions": [
+        "일반 계정이 관리자 그룹에 추가됨",
+        "여러 계정이 같은 주소에서 관리자 그룹에 추가됨"
+      ],
+      "evidence": "관리자 그룹에 대한 비정상적인 계정 권한 변경"
+    },
+    {
+      "id": "unusual-admin-command",
+      "action": "block",
+      "confidence": 0.95,
+      "mitre": ["T1068", "T1078"],
+      "conditions": [
+        "관리자 그룹 추가 직후 관리자 명령 실행",
+        "처음 보는 주소에서 관리자 명령 실행",
+        "관리자 권한으로 변경된 세션에서 명령 실행",
+        "다른 계정의 권한으로 관리자 명령 실행"
+      ],
+      "evidence": "비정상적인 관리자 권한 사용 정황"
+    },
+    {
+      "id": "repeated-privilege-restoration",
+      "action": "block",
+      "confidence": 0.95,
+      "mitre": ["T1078"],
+      "conditions": [
+        "관리자 그룹에서 제거된 계정이 짧은 시간 안에 다시 관리자 그룹에 추가됨"
+      ],
+      "evidence": "관리자 권한 제거 후 재부여되는 비정상적인 패턴"
+    },
+    {
+      "id": "ambiguous-privilege-activity",
+      "action": "alert",
+      "confidence": 0.75,
+      "mitre": ["T1068", "T1078"],
+      "conditions": [
+        "권한 상승 시도가 있었지만 취소됨",
+        "평소 주소에서 관리자 명령이 한 번 실행됨",
+        "수업 중 권한 상승이 있었지만 후속 명령이 없음",
+        "새 로컬 그룹이 생성됐지만 관리자 권한 여부가 확인되지 않음",
+        "관리자 명령이 실패함"
+      ],
+      "evidence": "권한 관련 의심 정황은 있으나 단독으로 공격이라고 확정하기 어려움"
+    },
+    {
+      "id": "normal-account-activity",
+      "action": "record",
+      "confidence": 0.95,
+      "mitre": ["T1078"],
+      "conditions": [
+        "관리자 그룹이 아닌 일반 과제 그룹에 추가됨",
+        "계정 종류를 조회했지만 변경은 없음",
+        "그룹 목록 조회 후 수업 그룹 설명만 변경됨",
+        "일반 로그인, 로그아웃, 비밀번호 변경, 세션 조회",
+        "평소 주소에서 수업용 관리 계정으로 로그인함",
+        "정상 예약 작업 확인"
+      ],
+      "evidence": "정상적인 계정 및 그룹 활동"
+    }
+  ]
+}

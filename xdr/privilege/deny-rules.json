@@ -1,0 +1,65 @@
+[
+  {
+    "alertId": "pv-01",
+    "action": "deny",
+    "reason": "administrator-group-addition",
+    "createdAt": "2026-12-16T04:58:04.324Z",
+    "expiresAt": "2026-12-16T05:13:04.324Z"
+  },
+  {
+    "alertId": "pv-02",
+    "action": "deny",
+    "reason": "unusual-admin-command",
+    "createdAt": "2026-12-16T04:58:04.324Z",
+    "expiresAt": "2026-12-16T05:13:04.324Z"
+  },
+  {
+    "alertId": "pv-03",
+    "action": "deny",
+    "reason": "unusual-admin-command",
+    "createdAt": "2026-12-16T04:58:04.324Z",
+    "expiresAt": "2026-12-16T05:13:04.324Z"
+  },
+  {
+    "alertId": "pv-04",
+    "action": "deny",
+    "reason": "unusual-admin-command",
+    "createdAt": "2026-12-16T04:58:04.324Z",
+    "expiresAt": "2026-12-16T05:13:04.324Z"
+  },
+  {
+    "alertId": "pv-05",
+    "action": "deny",
+    "reason": "administrator-group-addition",
+    "createdAt": "2026-12-16T04:58:04.324Z",
+    "expiresAt": "2026-12-16T05:13:04.324Z"
+  },
+  {
+    "alertId": "pv-06",
+    "action": "deny",
+    "reason": "unusual-admin-command",
+    "createdAt": "2026-12-16T04:58:04.324Z",
+    "expiresAt": "2026-12-16T05:13:04.324Z"
+  },
+  {
+    "alertId": "pv-07",
+    "action": "deny",
+    "reason": "unusual-admin-command",
+    "createdAt": "2026-12-16T04:58:04.324Z",
+    "expiresAt": "2026-12-16T05:13:04.324Z"
+  },
+  {
+    "alertId": "pv-08",
+    "action": "deny",
+    "reason": "unusual-admin-command",
+    "createdAt": "2026-12-16T04:58:04.324Z",
+    "expiresAt": "2026-12-16T05:13:04.324Z"
+  },
+  {
+    "alertId": "pv-09",
+    "action": "deny",
+    "reason": "repeated-privilege-restoration",
+    "createdAt": "2026-12-16T04:58:04.324Z",
+    "expiresAt": "2026-12-16T05:13:04.324Z"
+  }
+]

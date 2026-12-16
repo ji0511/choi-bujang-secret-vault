@@ -249,3 +249,25 @@ ALEPH SDP 엔진의 판정은 학생 코드의 결과와 별개이며, 이 문�
 | 비로그인 POST 생성 점검 | 미실행 (심판 환경에서 쓰기 요청 불가) |
 | 41종 공격 시험 전체 | 미실행, 통과로 기록하지 않음 |
 | 접속 회수 집행, 탐지 사건 실기록 | 연결 전이라 미연결로 표시 |
+## 보너스 XDR-05: 권한 가로채기 탐지
+
+계정 및 그룹 변경, 관리자 권한 사용 경보를 분석합니다.
+
+- `read-alerts.mjs`: 권한 경보 추출
+- `patterns.json`: 판정 패턴 정의
+- `decide.mjs`: block, alert, record 순수 판정
+- `respond.mjs`: 15분 만료 로컬 거부 규칙 생성 및 알림 기록
+- `result.json`: 판정 결과
+- `deny-rules.json`: 로컬 거부 규칙
+- `xdr/alerts.log`: 경보 대응 기록
+
+재실행 방법:
+
+```bash
+node xdr/privilege/read-alerts.mjs
+npm run xdr:run -- privilege
+node xdr/privilege/respond.mjs
+```
+
+합성 경보 26건의 판정 결과는 block 9건, alert 5건, record 12건이며 정상 이벤트 오차단은 0건입니다.
+이 기능은 로컬 규칙과 로그를 생성하며 실제 운영 ZTNA 정책을 변경하지 않습니다.
