@@ -338,6 +338,22 @@ renderDecision({ status, mode, data, error, appId } = {}) {
         addLine(detail, '접속 상태', accessLabel(event.state?.access));
         addLine(detail, '세션 상태', sessionLabel(event.state?.session));
         addLine(detail, '기기 상태', deviceLabel(event.state?.device));
+	if (Array.isArray(event.supportedActions) && event.supportedActions.length > 0) {
+  event.supportedActions.forEach(action => {
+    const unsupported = document.createElement('button');
+    unsupported.type = 'button';
+    unsupported.textContent = `${action} 미지원`;
+    unsupported.disabled = true;
+    unsupported.setAttribute('aria-disabled', 'true');
+    detail.appendChild(unsupported);
+  });
+
+  addLine(
+    detail,
+    '조치 안내',
+    '조치 실행 연결은 준비 중입니다. 이 화면에서는 조치 요청을 전송하지 않습니다.'
+  );
+}
       };
 
       const renderList = () => {
@@ -384,7 +400,162 @@ renderDecision({ status, mode, data, error, appId } = {}) {
       renderList();
       return root;
     },
-    renderStatus() { return '학생 구현 대기: 기기·세션·알림과 연결 점검 상태를 구분하세요.'; },
+
+renderStatus({ devices, sessions, notifications, diagnostics, mode } = {}) {
+  const root = document.createElement('section');
+
+  const addLine = (parent, label, value) => {
+    const p = document.createElement('p');
+    p.textContent = `${label}: ${value ?? '확인 불가'}`;
+    parent.appendChild(p);
+  };
+
+  const title = document.createElement('h3');
+  title.textContent = '기기·세션·알림·진단 상태';
+  root.appendChild(title);
+
+  if (mode) addLine(root, '자료 모드', mode);
+
+  const renderResource = (resource, name, type) => {
+    const heading = document.createElement('h4');
+    heading.textContent = name;
+    root.appendChild(heading);
+
+    if (!resource || resource.status === 'loading') {
+      addLine(root, '조회 상태', '불러오는 중');
+      return;
+    }
+
+    if (resource.status === 'error') {
+      const error = resource.error || {};
+      const details = [error.code, error.message].filter(Boolean).join(' · ');
+      const timeout = /timeout|timed out|시간 초과/i.test(
+        `${error.code || ''} ${error.message || ''}`
+      );
+
+      addLine(
+        root,
+        '조회 상태',
+        `${name}을(를) 불러오지 못했습니다${timeout ? ' (시간 초과)' : ''}`
+      );
+      addLine(root, '오류 내용', details || '상세 오류 메시지 없음');
+      addLine(root, '다시 시도', '다시 시도는 위쪽 다시 불러오기 버튼을 직접 누르세요.');
+      return;
+    }
+
+    if (resource.status !== 'ok' || !Array.isArray(resource.data)) {
+      addLine(root, '조회 상태', '확인 불가');
+      return;
+    }
+
+    const rows = resource.data;
+
+    if (rows.length === 0) {
+      addLine(
+        root,
+        '조회 결과',
+        type === 'device' ? '등록된 기기가 없습니다.' : '현재 연결이 없습니다.'
+      );
+      return;
+    }
+
+    addLine(root, '조회 결과', `${rows.length}건`);
+
+    rows.forEach((item) => {
+      if (type === 'device') {
+        addLine(root, '기기 이름(label)', item.label);
+        addLine(root, '기기 상태(status)', item.status);
+      } else {
+        addLine(root, '세션 ID(id)', item.id);
+        addLine(root, '세션 상태(status)', item.status);
+      }
+    });
+
+    if (type === 'session') {
+      addLine(root, '관측 범위', '현재 검증된 연결 한 개입니다. 과거 세션 전체 목록이 아닙니다.');
+    }
+  };
+
+  renderResource(devices, '기기', 'device');
+  renderResource(sessions, '세션', 'session');
+
+  const notificationTitle = document.createElement('h4');
+  notificationTitle.textContent = '알림';
+  root.appendChild(notificationTitle);
+
+  if (!Array.isArray(notifications) || notifications.length === 0) {
+    addLine(root, '알림', '주의할 알림이 없습니다.');
+  } else {
+    notifications.forEach((notification) => {
+      addLine(root, '자료(resource)', notification.resource);
+      addLine(root, '코드(code)', notification.code);
+      addLine(root, '메시지(message)', notification.message);
+    });
+  }
+
+  const diagnosticTitle = document.createElement('h4');
+  diagnosticTitle.textContent = '진단 정보';
+  root.appendChild(diagnosticTitle);
+
+  const diagnosticData = diagnostics?.data;
+  const diagnosticMeta = diagnostics?.meta;
+
+  const safeDiagnostics = diagnostics?.status === 'ok' && diagnosticData
+    ? {
+        requestId: diagnosticData.requestId ?? diagnosticMeta?.requestId ?? null,
+        component: diagnosticData.component ?? null,
+        version: diagnosticData.version ?? null,
+        checkedAt: diagnosticData.checkedAt ?? diagnosticMeta?.checkedAt ?? null,
+        engine: {
+          mode: diagnosticData.engine?.mode ?? null,
+          code: diagnosticData.engine?.code ?? null
+        }
+      }
+    : null;
+
+  if (safeDiagnostics) {
+    addLine(root, 'requestId', safeDiagnostics.requestId);
+    addLine(root, 'component', safeDiagnostics.component);
+    addLine(root, 'version', safeDiagnostics.version);
+    addLine(root, 'checkedAt', safeDiagnostics.checkedAt);
+    addLine(root, 'engine.mode', safeDiagnostics.engine.mode);
+    addLine(root, 'engine.code', safeDiagnostics.engine.code);
+  } else if (diagnostics?.status === 'loading') {
+    addLine(root, '진단 상태', '불러오는 중');
+  } else if (diagnostics?.status === 'error') {
+    addLine(root, '진단 상태', '진단 정보를 불러오지 못했습니다.');
+    addLine(root, '오류 내용', diagnostics.error?.message || '상세 오류 메시지 없음');
+  } else {
+    addLine(root, '진단 상태', '진단 정보를 확인할 수 없습니다.');
+  }
+
+  addLine(root, '복사 안내', '도움 요청에 사용할 수 있도록 위의 비밀이 아닌 진단 항목만 복사합니다.');
+
+  const copyButton = document.createElement('button');
+  copyButton.type = 'button';
+  copyButton.textContent = '도움정보 복사';
+
+  copyButton.addEventListener('click', async () => {
+    if (!safeDiagnostics) {
+      addLine(root, '복사 상태', '복사할 수 있는 진단 정보가 없습니다.');
+      return;
+    }
+
+    const copyText = JSON.stringify(safeDiagnostics, null, 2);
+
+    try {
+      await navigator.clipboard.writeText(copyText);
+      addLine(root, '복사 상태', '도움정보를 클립보드에 복사했습니다.');
+    } catch {
+      addLine(root, '복사 상태', '클립보드 복사에 실패했습니다. 브라우저 권한을 확인하세요.');
+    }
+  });
+
+  root.appendChild(copyButton);
+
+  return root;
+},
+
     renderVulnerabilities() { return '학생 구현 대기: 정확한 설치 버전·OSV 출처·조회 시각·부분 결과·조회 실패를 구분하세요.'; },
     renderAiConnection() { return '학생 구현 대기: 모델 응답 점검과 실제 사건 설명을 구분하고 AI 오류·취소·수동 복구를 안내하세요.'; },
     renderExplanation() { return '학생 구현 대기: 선택한 사건의 근거·규칙·현재 상태와 AI 설명을 연결하세요. 제안은 자동 실행하지 않습니다.'; },
