@@ -208,7 +208,7 @@ renderDecision({ status, mode, data, error, appId } = {}) {
       title.textContent = '접속 기록 및 XDR 경보';
       root.appendChild(title);
 
-      if (status === 'CONTRACT_MISMATCH') {
+      if (status === 'CONTRACT_MISMATCH' || error?.code === 'CONTRACT_MISMATCH') {
         addLine(root, '조회 상태', '확인 불가(CONTRACT_MISMATCH)');
         addLine(root, '안내', '기록 데이터 계약을 확인할 수 없습니다.');
         return root;
@@ -338,6 +338,22 @@ renderDecision({ status, mode, data, error, appId } = {}) {
         addLine(detail, '접속 상태', accessLabel(event.state?.access));
         addLine(detail, '세션 상태', sessionLabel(event.state?.session));
         addLine(detail, '기기 상태', deviceLabel(event.state?.device));
+	if (Array.isArray(event.supportedActions) && event.supportedActions.length > 0) {
+  event.supportedActions.forEach(action => {
+    const unsupported = document.createElement('button');
+    unsupported.type = 'button';
+    unsupported.textContent = `${action} 미지원`;
+    unsupported.disabled = true;
+    unsupported.setAttribute('aria-disabled', 'true');
+    detail.appendChild(unsupported);
+  });
+
+  addLine(
+    detail,
+    '조치 안내',
+    '조치 실행 연결은 준비 중입니다. 이 화면에서는 조치 요청을 전송하지 않습니다.'
+  );
+}
       };
 
       const renderList = () => {
@@ -384,10 +400,431 @@ renderDecision({ status, mode, data, error, appId } = {}) {
       renderList();
       return root;
     },
-    renderStatus() { return '학생 구현 대기: 기기·세션·알림과 연결 점검 상태를 구분하세요.'; },
+
+renderStatus({ devices, sessions, notifications, diagnostics, mode } = {}) {
+  const root = document.createElement('section');
+
+  const addLine = (parent, label, value) => {
+    const p = document.createElement('p');
+    p.textContent = `${label}: ${value ?? '확인 불가'}`;
+    parent.appendChild(p);
+  };
+
+  const title = document.createElement('h3');
+  title.textContent = '기기·세션·알림·진단 상태';
+  root.appendChild(title);
+
+  if (mode) addLine(root, '자료 모드', mode);
+
+  const renderResource = (resource, name, type) => {
+    const heading = document.createElement('h4');
+    heading.textContent = name;
+    root.appendChild(heading);
+
+    if (!resource || resource.status === 'loading') {
+      addLine(root, '조회 상태', '불러오는 중');
+      return;
+    }
+
+    if (resource.status === 'error') {
+      const error = resource.error || {};
+      const details = [error.code, error.message].filter(Boolean).join(' · ');
+      const timeout = /timeout|timed out|시간 초과/i.test(
+        `${error.code || ''} ${error.message || ''}`
+      );
+
+      addLine(
+        root,
+        '조회 상태',
+        `${name}을(를) 불러오지 못했습니다${timeout ? ' (시간 초과)' : ''}`
+      );
+      addLine(root, '오류 내용', details || '상세 오류 메시지 없음');
+      addLine(root, '다시 시도', '다시 시도는 위쪽 다시 불러오기 버튼을 직접 누르세요.');
+      return;
+    }
+
+    if (resource.status !== 'ok' || !Array.isArray(resource.data)) {
+      addLine(root, '조회 상태', '확인 불가');
+      return;
+    }
+
+    const rows = resource.data;
+
+    if (rows.length === 0) {
+      addLine(
+        root,
+        '조회 결과',
+        type === 'device' ? '등록된 기기가 없습니다.' : '현재 연결이 없습니다.'
+      );
+      return;
+    }
+
+    addLine(root, '조회 결과', `${rows.length}건`);
+
+    rows.forEach((item) => {
+      if (type === 'device') {
+        addLine(root, '기기 이름(label)', item.label);
+        addLine(root, '기기 상태(status)', item.status);
+      } else {
+        addLine(root, '세션 ID(id)', item.id);
+        addLine(root, '세션 상태(status)', item.status);
+      }
+    });
+
+    if (type === 'session') {
+      addLine(root, '관측 범위', '현재 검증된 연결 한 개입니다. 과거 세션 전체 목록이 아닙니다.');
+    }
+  };
+
+  renderResource(devices, '기기', 'device');
+  renderResource(sessions, '세션', 'session');
+
+  const notificationTitle = document.createElement('h4');
+  notificationTitle.textContent = '알림';
+  root.appendChild(notificationTitle);
+
+  if (!Array.isArray(notifications) || notifications.length === 0) {
+    addLine(root, '알림', '주의할 알림이 없습니다.');
+  } else {
+    notifications.forEach((notification) => {
+      addLine(root, '자료(resource)', notification.resource);
+      addLine(root, '코드(code)', notification.code);
+      addLine(root, '메시지(message)', notification.message);
+    });
+  }
+
+  const diagnosticTitle = document.createElement('h4');
+  diagnosticTitle.textContent = '진단 정보';
+  root.appendChild(diagnosticTitle);
+
+  const diagnosticData = diagnostics?.data;
+  const diagnosticMeta = diagnostics?.meta;
+
+  const safeDiagnostics = diagnostics?.status === 'ok' && diagnosticData
+    ? {
+        requestId: diagnosticData.requestId ?? diagnosticMeta?.requestId ?? null,
+        component: diagnosticData.component ?? null,
+        version: diagnosticData.version ?? null,
+        checkedAt: diagnosticData.checkedAt ?? diagnosticMeta?.checkedAt ?? null,
+        engine: {
+          mode: diagnosticData.engine?.mode ?? null,
+          code: diagnosticData.engine?.code ?? null
+        }
+      }
+    : null;
+
+  if (safeDiagnostics) {
+    addLine(root, 'requestId', safeDiagnostics.requestId);
+    addLine(root, 'component', safeDiagnostics.component);
+    addLine(root, 'version', safeDiagnostics.version);
+    addLine(root, 'checkedAt', safeDiagnostics.checkedAt);
+    addLine(root, 'engine.mode', safeDiagnostics.engine.mode);
+    addLine(root, 'engine.code', safeDiagnostics.engine.code);
+  } else if (diagnostics?.status === 'loading') {
+    addLine(root, '진단 상태', '불러오는 중');
+  } else if (diagnostics?.status === 'error') {
+    addLine(root, '진단 상태', '진단 정보를 불러오지 못했습니다.');
+    addLine(root, '오류 내용', diagnostics.error?.message || '상세 오류 메시지 없음');
+  } else {
+    addLine(root, '진단 상태', '진단 정보를 확인할 수 없습니다.');
+  }
+
+  addLine(root, '복사 안내', '도움 요청에 사용할 수 있도록 위의 비밀이 아닌 진단 항목만 복사합니다.');
+
+  const copyButton = document.createElement('button');
+  copyButton.type = 'button';
+  copyButton.textContent = '도움정보 복사';
+
+  copyButton.addEventListener('click', async () => {
+    if (!safeDiagnostics) {
+      addLine(root, '복사 상태', '복사할 수 있는 진단 정보가 없습니다.');
+      return;
+    }
+
+    const copyText = JSON.stringify(safeDiagnostics, null, 2);
+
+    try {
+      await navigator.clipboard.writeText(copyText);
+      addLine(root, '복사 상태', '도움정보를 클립보드에 복사했습니다.');
+    } catch {
+      addLine(root, '복사 상태', '클립보드 복사에 실패했습니다. 브라우저 권한을 확인하세요.');
+    }
+  });
+
+  root.appendChild(copyButton);
+
+  return root;
+},
+
     renderVulnerabilities() { return '학생 구현 대기: 정확한 설치 버전·OSV 출처·조회 시각·부분 결과·조회 실패를 구분하세요.'; },
-    renderAiConnection() { return '학생 구현 대기: 모델 응답 점검과 실제 사건 설명을 구분하고 AI 오류·취소·수동 복구를 안내하세요.'; },
-    renderExplanation() { return '학생 구현 대기: 선택한 사건의 근거·규칙·현재 상태와 AI 설명을 연결하세요. 제안은 자동 실행하지 않습니다.'; },
+
+renderAiConnection({ status, mode, data, error, checkedAt, explanationAccepted } = {}) {
+  const root = document.createElement('section');
+
+  const addLine = (label, value) => {
+    const p = document.createElement('p');
+    p.textContent = `${label}: ${value ?? '확인 불가'}`;
+    root.appendChild(p);
+  };
+
+  const heading = document.createElement('h3');
+  heading.textContent = 'AI 연결 점검';
+  root.appendChild(heading);
+
+  if (mode) addLine('실행 모드', mode);
+
+  if (status === 'idle' || !status) {
+    addLine('점검 상태', 'AI 연결 점검 전');
+    addLine('안내', 'AI 연결을 시작하고 승인을 완료한 뒤 직접 점검하세요.');
+    return root;
+  }
+
+  if (status === 'loading') {
+    addLine('점검 상태', 'AI 연결 점검 중');
+    addLine('안내', '응답을 기다려 주세요. 자동으로 다시 점검하지 않습니다.');
+    return root;
+  }
+
+  if (status === 'ok') {
+    addLine('점검 상태', 'AI 연결 점검 완료');
+
+    const authorization = data?.audienceAuthorization;
+    if (authorization === 'test') {
+      addLine('권한 확인', '시험 연결 점검(test)');
+    } else if (authorization === 'verified') {
+      addLine('권한 확인', '앱 권한 확인 후 점검(verified)');
+    } else {
+      addLine('권한 확인', '확인 불가');
+    }
+
+    addLine('전송 확인', data?.transportChecked === true ? '확인됨(true)' : '확인 불가');
+    addLine('모델 수', data?.modelCount);
+    addLine('확인 시각', checkedAt);
+
+    addLine(
+      '사건 설명 상태',
+      explanationAccepted === true
+        ? '사건 설명 요청 승인 상태'
+        : '사건 설명은 아직 실행하지 않았습니다.'
+    );
+
+    addLine('다시 점검', '다시 점검하려면 사용자가 현재 API 연결 점검을 직접 누르세요.');
+    return root;
+  }
+
+  if (status === 'error') {
+    const code = error?.code || 'AI_REQUEST_UNVERIFIED';
+    const message = error?.message || 'AI 연결 점검 결과를 확인할 수 없습니다.';
+
+    const guidance = {
+      ON_AI_LOGIN_REQUIRED:
+        '학생 앱에서 먼저 포털 계정을 연결하세요.',
+      ON_AI_PROVISIONING_PENDING:
+        '학생 앱 이용 권한의 발급·연결을 준비 중입니다. 담당자에게 계정 연결과 앱 권한을 확인하세요.',
+      WB_CLCO_AUTH_REQUIRED:
+        '계정 연결을 다시 확인하고 담당자에게 인증 상태를 확인하세요.',
+      WB_CLCO_ACCESS_BLOCKED:
+        '앱 접근이 제한됐습니다. 담당자에게 이용 권한을 확인하세요.',
+      WB_CLCO_COHORT_BUDGET_EXHAUSTED:
+        '반 사용량이 소진됐습니다. 담당자에게 확인하세요.',
+      WB_CLCO_LIMIT_REACHED:
+        'AI 이용 한도에 도달했습니다. 담당자에게 확인하세요.',
+      WB_CLCO_SESSION_CLOSED:
+        '현재 AI 이용 시간이 아닙니다. 이용 시간을 확인하세요.',
+      WB_CLCO_RATE_LIMITED:
+        '요청이 제한됐습니다. 잠시 뒤 직접 다시 점검하세요.',
+      WB_CLCO_TIMEOUT:
+        'AI 응답 시간이 초과됐습니다. 잠시 뒤 직접 다시 점검하세요.',
+      REQUEST_TIMEOUT:
+        '요청 시간이 초과됐습니다. 잠시 뒤 직접 다시 점검하세요.',
+      ENGINE_TIMEOUT:
+        '서버 확인 시간이 초과됐습니다. 잠시 뒤 직접 다시 점검하세요.',
+      TIMEOUT:
+        '요청 시간이 초과됐습니다. 잠시 뒤 직접 다시 점검하세요.',
+      CANCELLED:
+        '요청이 취소됐습니다. 이전 결과는 현재 결과가 아닙니다.',
+      WB_CLCO_CANCELLED:
+        '요청이 취소됐습니다. 이전 결과는 현재 결과가 아닙니다.',
+      REQUEST_CANCELLED:
+        '요청이 취소됐습니다. 이전 결과는 현재 결과가 아닙니다.',
+      MODEL_NOT_CONFIGURED:
+        '사용할 수 있는 모델이 없습니다. 담당자에게 모델 허용 설정을 확인하세요.',
+      ON_AI_MODEL_LIST_EMPTY:
+        '현재 앱 권한으로 사용할 수 있는 모델이 없습니다. 담당자에게 모델 허용 설정을 확인하세요.',
+      ON_AI_AUTHORIZATION_CHANGED:
+        'AI 이용 권한이 변경됐습니다. 담당자에게 현재 권한을 확인하세요.',
+      AI_REQUEST_UNVERIFIED:
+        'AI 연결 결과를 확인할 수 없습니다. 담당자에게 확인을 요청하세요.'
+    };
+
+    addLine('점검 상태', 'AI 연결 점검 실패');
+    addLine('오류 코드(code)', code);
+    addLine('오류 안내(message)', message);
+    addLine('원인별 조치', guidance[code] || 'AI 연결 상태를 확인할 수 없습니다. 담당자에게 확인을 요청하세요.');
+    addLine('다시 점검', '잠시 뒤 사용자가 현재 API 연결 점검을 직접 실행하세요.');
+    return root;
+  }
+
+  addLine('점검 상태', 'AI 연결 상태 확인 불가');
+  return root;
+},
+
+renderExplanation({ event, explanation, checkedAt } = {}) {
+  const root = document.createElement('section');
+
+  const addLine = (label, value) => {
+    const p = document.createElement('p');
+    p.textContent = `${label}: ${value ?? '확인 불가'}`;
+    root.appendChild(p);
+  };
+
+  const heading = document.createElement('h3');
+  heading.textContent = '보안 이벤트 설명';
+  root.appendChild(heading);
+
+  if (explanation?.status === 'error') {
+    addLine('설명 상태', 'AI 사건 설명 실패');
+    addLine('오류 코드(code)', explanation.error?.code || 'AI_REQUEST_UNVERIFIED');
+    addLine('오류 안내(message)', explanation.error?.message || '사건 설명 결과를 확인할 수 없습니다.');
+    addLine('기록 상태', '실패해도 원본 보안 기록은 그대로 유지됩니다.');
+    return root;
+  }
+
+  if (!event) {
+    addLine('설명 상태', '보안 기록에서 기록을 먼저 선택하세요.');
+    return root;
+  }
+
+  if (explanation?.status === 'loading') {
+    addLine('설명 상태', 'AI 사건 설명 요청 중');
+    return root;
+  }
+
+  if (explanation?.status !== 'ok') {
+    addLine('설명 상태', 'AI 사건 설명을 아직 요청하지 않았습니다.');
+    return root;
+  }
+
+  const data = explanation.data;
+
+  if (!data) {
+    addLine('설명 상태', 'AI 설명을 표시할 수 없습니다.');
+    addLine('실패 이유', '설명 데이터가 없습니다.');
+    return root;
+  }
+
+  const evidence = Array.isArray(event.evidence) ? event.evidence : [];
+  const rules = Array.isArray(event.rules) ? event.rules : [];
+  const supportedActions = Array.isArray(event.supportedActions)
+    ? event.supportedActions : [];
+
+  const evidenceById = new Map(evidence.map(item => [item.id, item]));
+  const evidenceIds = data?.evidenceIds;
+
+  const evidenceValid =
+    Array.isArray(evidenceIds) &&
+
+    new Set(evidenceIds).size === evidenceIds.length &&
+    evidenceIds.every(id => evidenceById.has(id));
+
+  if (!evidenceValid) {
+    addLine('설명 상태', 'AI 설명을 표시할 수 없습니다.');
+    addLine('실패 이유', '인용한 근거 ID가 현재 기록의 근거와 일치하지 않습니다.');
+    addLine('기록 상태', '원본 보안 기록은 그대로 유지됩니다.');
+    return root;
+  }
+
+  if (
+    !data ||
+    typeof data.summary !== 'string' ||
+    !Array.isArray(data.proposals) ||
+    data.executed !== false ||
+    data.requiresHumanConfirmation !== true
+  ) {
+    addLine('설명 상태', 'AI 설명을 표시할 수 없습니다.');
+    addLine('실패 이유', '설명 데이터 또는 사람 확인 조건을 검증할 수 없습니다.');
+    return root;
+  }
+
+  const proposalsValid = data.proposals.every(proposal =>
+    proposal &&
+    typeof proposal.action === 'string' &&
+    typeof proposal.reason === 'string' &&
+    supportedActions.includes(proposal.action) &&
+    Array.isArray(proposal.evidenceIds) &&
+    proposal.evidenceIds.length > 0 &&
+    new Set(proposal.evidenceIds).size === proposal.evidenceIds.length &&
+    proposal.evidenceIds.every(id => evidenceById.has(id))
+  );
+
+  if (!proposalsValid) {
+    addLine('설명 상태', 'AI 설명을 표시할 수 없습니다.');
+    addLine('실패 이유', '제안된 조치 또는 제안 근거가 현재 기록과 일치하지 않습니다.');
+    return root;
+  }
+
+  root.setAttribute('data-student-explanation-event', event.id);
+
+  addLine('사건 ID', event.id);
+  addLine('AI 설명(참고용)', data.summary);
+  addLine('확인 시각', checkedAt);
+
+  const evidenceHeading = document.createElement('h4');
+  evidenceHeading.textContent = '인용한 근거';
+  root.appendChild(evidenceHeading);
+
+  evidenceIds.forEach(id => {
+    addLine(`근거 ${id}`, evidenceById.get(id).text);
+  });
+
+  const rulesHeading = document.createElement('h4');
+  rulesHeading.textContent = '관련 규칙';
+  root.appendChild(rulesHeading);
+
+  if (rules.length === 0) {
+    addLine('규칙', '없음');
+  } else {
+    rules.forEach(rule => addLine(`규칙 ${rule.id}`, rule.text));
+  }
+
+  const stateHeading = document.createElement('h4');
+  stateHeading.textContent = '현재 상태';
+  root.appendChild(stateHeading);
+
+  const stateNames = {
+    access: '접속',
+    session: '세션',
+    device: '기기'
+  };
+
+  for (const [key, label] of Object.entries(stateNames)) {
+    addLine(label, event.state?.[key] === 'unknown'
+      ? '확인 불가(unknown)'
+      : event.state?.[key] ?? '확인 불가');
+  }
+
+  const proposalHeading = document.createElement('h4');
+  proposalHeading.textContent = 'AI 조치 제안';
+  root.appendChild(proposalHeading);
+
+  if (data.proposals.length === 0) {
+    addLine('제안', supportedActions.length === 0
+      ? '연동 시스템이 지원하는 조치가 없어 제안이 없습니다(정상).'
+      : 'AI가 이 기록에 맞는 조치를 제안하지 않았습니다.');
+  } else {
+    data.proposals.forEach(proposal => {
+      addLine(`제안 조치 ${proposal.action}`, proposal.reason);
+      addLine('제안 근거 ID', proposal.evidenceIds.join(', '));
+      addLine('실행 조건', '사람 확인이 필요하며 아직 실행되지 않았습니다.');
+    });
+  }
+
+  addLine('실행 상태', '실행되지 않았습니다(executed: false).');
+  addLine('안내', 'AI 설명과 제안만으로 보안 조치는 실행되지 않습니다.');
+
+  return root;
+},
+
     renderAction() { return '학생 구현 대기: 현재 사건·조치·실제 대상·사람 확인·ACK와 원천 효과·unknown을 구분하세요.'; },
   };
 }
