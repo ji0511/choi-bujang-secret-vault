@@ -128,7 +128,73 @@ renderIdentity({ me, devices, sessions } = {}) {
   return root;
 },
 
-    renderDecision() { return '학생 구현 대기: 서버의 판정과 이유를 연결하세요.'; },
+renderDecision({ status, mode, data, error, appId } = {}) {
+  const root = document.createElement('section');
+
+  const addLine = (label, value) => {
+    const p = document.createElement('p');
+    p.textContent = `${label}: ${value}`;
+    root.appendChild(p);
+  };
+
+  const title = document.createElement('h3');
+  title.textContent = '업무 앱 접근 판정';
+  root.appendChild(title);
+
+  if (status === 'idle') {
+    addLine('요청 상태', '요청 전(idle)');
+    addLine('안내', '업무 앱을 선택하고 접속을 요청하세요.');
+    return root;
+  }
+
+  if (status === 'loading') {
+    addLine('요청 상태', '판정 확인 중(loading)');
+    addLine('업무 앱 ID', appId || '확인 불가');
+    return root;
+  }
+
+  if (status === 'error') {
+    addLine('요청 상태', '요청 실패(error)');
+    addLine('업무 앱 ID', appId || '확인 불가');
+    addLine('오류 내용', error?.message || '상세 오류 메시지 없음');
+    addLine('판정 구분', '요청 실패이며 접근 거부 판정이 아닙니다.');
+    return root;
+  }
+
+  if (status !== 'ok' || !data) {
+    addLine('판정 상태', '확인 불가(unknown)');
+    addLine('안내', '접근 허용 여부를 확인할 수 없습니다.');
+    return root;
+  }
+
+  const decisionLabels = {
+    allow: '허용(allow)',
+    deny: '거부(deny)',
+    challenge: '추가 확인 필요(challenge)',
+    unknown: '확인 불가(unknown)'
+  };
+
+  const decision = Object.hasOwn(decisionLabels, data.decision)
+    ? decisionLabels[data.decision]
+    : '확인 불가(unknown)';
+
+  addLine('업무 앱 ID', data.appId || appId || '확인 불가');
+  addLine('접근 판정', decision);
+
+  if (data.decision === 'challenge') {
+    addLine('추가 확인 안내', '추가 인증 또는 확인이 필요합니다. 이 화면이 앱의 확인 절차를 대신 수행하지 않습니다.');
+  }
+
+  if (data.decision === 'unknown' || !Object.hasOwn(decisionLabels, data.decision)) {
+    addLine('판정 안내', '접근 허용으로 간주하지 않습니다.');
+  }
+
+  addLine('판정 이유', data.reason || '이유 정보 없음');
+  addLine('판정 시각', data.checkedAt || '시각 정보 없음');
+
+  return root;
+},
+
     renderEvents() { return '학생 구현 대기: 본인 접속·XDR 기록을 연결하세요.'; },
     renderStatus() { return '학생 구현 대기: 기기·세션·알림과 연결 점검 상태를 구분하세요.'; },
     renderVulnerabilities() { return '학생 구현 대기: 정확한 설치 버전·OSV 출처·조회 시각·부분 결과·조회 실패를 구분하세요.'; },
