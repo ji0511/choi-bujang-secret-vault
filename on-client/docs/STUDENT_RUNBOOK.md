@@ -43,18 +43,41 @@ PowerShell은 프로젝트의 `on-client` 폴더에서 실행한다.
 서버가 정상 시작된 경우에만 브라우저에 접속한다.
 
 ## 6. 시스템 구성도
-아래는 구성 요소의 개념적 관계이며, 실제 외부 연결 성공을 증명하지 않는다.
+
+실제 소스에서 확인한 화면·서버·엔진·AI 서비스의 호출 관계이다. 외부 서비스 연결은 설정과 권한이 갖춰진 경우에만 이루어지며, 구성도는 연결 성공을 의미하지 않는다.
 
 ```mermaid
 flowchart TD
-    B[브라우저] --> P[로컬 앱 서버<br/>src/server.mjs]
-    P --> U[학생용 화면<br/>public/]
-    P --> S[학생 확장 기능<br/>student/extension.mjs]
-    S --> X[접근 제어 및 XDR 기능]
-    S --> G[AI 게이트웨이]
+    B[브라우저]
+    H[public/index.html]
+    J[public/app.js]
+    S[student/extension.mjs]
+    P[src/server.mjs]
+    E[src/engine.mjs]
+    A[student/engine-adapter.mjs]
+    X[SDP 호스트 기능]
+    V[src/ai/vault-service.mjs]
+    AI[src/ai/service.mjs]
+    T[vendor/clco-http.mjs]
+    G[설정된 AI 서버]
+
+    B --> H
+    H --> J
+    J -->|동적 모듈 로드·화면 렌더링| S
+    J <-->|허용된 HTTP API 요청·응답| P
+    P --> E
+    E -->|설정된 경우 어댑터 로드| A
+    A -->|제한된 호스트 기능 호출| X
+    P -->|보관소 자격정보 경유 시| V
+    P -->|직접 구성 시| AI
+    V --> AI
+    AI --> T
+    T -->|모델 조회·설명 요청| G
 ```
 
-외부 서비스 통신 및 AI 연결 성공 여부는 별도로 확인해야 한다.
+`public/app.js`는 학생 확장 모듈을 불러와 화면을 렌더링하고, 학생 모듈에는 허용된 조회 API만 제공한다. 화면의 HTTP API 요청은 `src/server.mjs`가 처리한다. 서버는 `src/engine.mjs`를 통해 설정된 엔진 어댑터를 불러오며, SDP 연결이 구성된 경우 `student/engine-adapter.mjs`에 제한된 호스트 기능을 전달한다.
+
+AI 요청은 서버의 AI 서비스 구성을 거친다. 자격정보 보관소를 사용하는 구성에서는 `src/ai/vault-service.mjs`가 자격정보를 불러와 `src/ai/service.mjs`에 전달한다. AI 서비스는 `vendor/clco-http.mjs`의 전송 클라이언트를 통해 설정된 AI 서버에 모델 조회 또는 설명 요청을 보낸다. 설정·권한·외부 연결 상태에 따라 실제 요청은 수행되지 않거나 실패할 수 있다.
 
 ## 7. 시작, 종료 및 재실행
 실행 도구가 안내하는 정상 시작 메시지:
