@@ -825,6 +825,135 @@ renderExplanation({ event, explanation, checkedAt } = {}) {
   return root;
 },
 
-    renderAction() { return '학생 구현 대기: 현재 사건·조치·실제 대상·사람 확인·ACK와 원천 효과·unknown을 구분하세요.'; },
+    renderAction({
+      status = 'idle',
+      event = null,
+      actionId = null,
+      target = null,
+      receipt = null,
+      observation = null,
+      message = null,
+      confirmationExpiresAt = null,
+      error = null
+    } = {}) {
+      const root = document.createElement('section');
+
+      const addLine = (label, value) => {
+        if (value === null || value === undefined || value === '') return;
+
+        const p = document.createElement('p');
+        p.textContent = `${label}: ${String(value)}`;
+        root.appendChild(p);
+      };
+
+      const heading = document.createElement('h3');
+      heading.textContent = '보안 조치 요청 상태와 실제 결과';
+      root.appendChild(heading);
+
+      const statusLabels = {
+        idle: '아직 미실행(idle)',
+        loading: '조치 준비 또는 결과 조회 중(loading)',
+        prepared: '준비됨·미실행(prepared)',
+        executing: '서버에 전달 중(executing) · 결과 미확인',
+        pending: '서버 접수·처리 중(pending) · ACK는 효과 확인이 아닙니다.',
+        denied: '연동 시스템 거절(denied)',
+        failed: '연동 시스템 실패(failed)',
+        unknown: '결과 불명(unknown) · 효과 없음이나 성공으로 판단하지 마세요.',
+        expired: '확인 기한 지남(expired) · 다시 준비해야 합니다.',
+        error: '요청이 처리되지 않았습니다(error)'
+      };
+
+      const currentStatus =
+        typeof status === 'string' ? status : 'unknown';
+
+      if (
+        currentStatus === 'succeeded' &&
+        observation?.effectApplied === true
+      ) {
+        addLine('상태', '효과 확인(succeeded)');
+        addLine('관측 시각', observation.observedAt);
+        addLine('effectApplied', 'true');
+        addLine('receiptId', receipt?.receiptId);
+      } else if (currentStatus === 'succeeded') {
+        addLine(
+          '상태',
+          '결과 불명(unknown) · 실제 효과를 확인하지 못했습니다.'
+        );
+        addLine('안내', '연동 시스템 결과만 재조회하세요.');
+      } else {
+        addLine(
+          '상태',
+          statusLabels[currentStatus] || `확인 불가(${currentStatus})`
+        );
+      }
+
+      if (currentStatus === 'prepared') {
+        addLine('확인 기한', confirmationExpiresAt);
+        addLine('실행 상태', '준비만 완료됐으며 아직 실행되지 않았습니다.');
+      }
+
+      if (currentStatus === 'executing') {
+        addLine('처리 상태', '서버 전달 중이며 결과는 아직 확인되지 않았습니다.');
+      }
+
+      if (currentStatus === 'pending') {
+        addLine('처리 상태', '서버가 요청을 접수했습니다. 실제 효과는 아직 확인되지 않았습니다.');
+      }
+
+      if (currentStatus === 'unknown') {
+        addLine('안내', '효과 없음으로 단정하지 말고 연동 시스템 결과만 재조회하세요.');
+      }
+
+      if (currentStatus === 'expired') {
+        addLine('안내', '확인 기한이 지났으므로 조치를 다시 준비해야 합니다.');
+      }
+
+      if (currentStatus === 'error') {
+        addLine('오류 코드', error?.code);
+        addLine('오류 안내', error?.message);
+        addLine('오류 메시지', message);
+      } else if (
+        currentStatus === 'denied' ||
+        currentStatus === 'failed'
+      ) {
+        addLine('처리 메시지', message);
+      } else if (message) {
+        addLine('안내', message);
+      }
+
+      if (event?.id) {
+        addLine('사건 ID', event.id);
+      }
+
+      const evidenceIds = Array.isArray(event?.evidence)
+        ? event.evidence
+            .map(item => item?.id)
+            .filter(id => typeof id === 'string' && id.length > 0)
+        : [];
+
+      if (evidenceIds.length > 0) {
+        addLine('근거 ID', evidenceIds.join(', '));
+      }
+
+      addLine('조치 ID', actionId);
+      addLine('실제 대상 ID', target?.id);
+      addLine('대상 세대(generation)', target?.generation);
+      addLine('요청 ID(requestId)', receipt?.requestId);
+      addLine('영수증 ID(receiptId)', receipt?.receiptId);
+      addLine('버전(version)', receipt?.version);
+
+      if (event?.id) {
+        root.setAttribute('data-student-action-event', String(event.id));
+      }
+
+      if (receipt?.requestId) {
+        root.setAttribute(
+          'data-student-action-request',
+          String(receipt.requestId)
+        );
+      }
+
+      return root;
+    },
   };
 }
